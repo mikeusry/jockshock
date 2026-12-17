@@ -15,6 +15,7 @@
  *
  * 🛑 ZeroPoint is quote-only. No add-to-cart.
  */
+import { FREE_SHIPPING_MIN_SUBTOTAL } from "../utils/packs";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import MuxVideo from "../components/MuxVideo.astro";
 import { VIDEOS } from "../data/videos";
@@ -346,16 +347,16 @@ const BROLL = VIDEOS.gymBroll;
           <div class="door door-side">
             <p class="door-eyebrow">Already buying for one bag?</p>
             <h3>JockShock — checkout</h3>
-            <p class="door-sub">Side door. Same ladder as the rest of the site. Free shipping on 3+.</p>
+            <p class="door-sub">Free shipping on JockShock orders of ${FREE_SHIPPING_MIN_SUBTOTAL} or more in the contiguous US.</p>
             <div class="tier-grid">
-              <a href={PDP} class="tier" data-gym-athlete-cta>
+              <a href={PDP + "&variant=single"} class="tier" data-gym-athlete-cta>
                 <img class="tier-img" src={BOTTLE_SINGLE} alt="JockShock 32oz single bottle" loading="lazy" />
                 <div class="tier-label">One bag</div>
                 <div class="tier-detail">1 × 32oz</div>
                 <div class="tier-price">$24.99</div>
                 <div class="tier-bottom">Get it →</div>
               </a>
-              <a href={PDP} class="tier featured" data-gym-athlete-cta>
+              <a href={PDP + "&variant=athlete"} class="tier featured" data-gym-athlete-cta>
                 <span class="tier-badge">Locker / car / home</span>
                 <img class="tier-img" src={BOTTLE_3PACK} alt="JockShock 3-pack" loading="lazy" />
                 <div class="tier-label">3-Pack</div>
@@ -364,7 +365,7 @@ const BROLL = VIDEOS.gymBroll;
                 <div class="tier-ship">Free shipping</div>
                 <div class="tier-bottom">Get it →</div>
               </a>
-              <a href={PDP} class="tier" data-gym-athlete-cta>
+              <a href={PDP + "&variant=team"} class="tier" data-gym-athlete-cta>
                 <img class="tier-img" src={BOTTLE_6PACK} alt="JockShock 6-pack" loading="lazy" />
                 <div class="tier-label">Class shelf</div>
                 <div class="tier-detail">6 × 32oz — still checkout, not the facility quote</div>

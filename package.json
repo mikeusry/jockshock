@@ -4,6 +4,7 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
+    "test:packs": "node --experimental-strip-types --test tests/packs.test.mjs",
     "dev": "astro dev",
     "start": "astro dev",
     "prebuild": "node scripts/gen-page-dates.mjs",

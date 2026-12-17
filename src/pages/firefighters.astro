@@ -29,6 +29,7 @@
  * Hero imagery is B-ROLL, not the talking head — he's in a polo in an office.
  * Visual authority comes from the gear.
  */
+import { FREE_SHIPPING_MIN_SUBTOTAL } from "../utils/packs";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import MuxVideo from "../components/MuxVideo.astro";
 import { VIDEOS } from "../data/videos";
@@ -73,7 +74,7 @@ const BOTTLE_6PACK = `${CLD}/c_fit,w_560,q_auto,f_auto,dpr_auto/JockShock/jocksh
             molecule your immune system makes. Kills the funk at the source.
           </p>
           <div class="hero-cta-row">
-            <a href="/products/jockshock/" class="cta-primary">Get JockShock — $24.99</a>
+            <a href="/products/jockshock/?variant=single" class="cta-primary">Get JockShock — $24.99</a>
             <a href="#how" class="cta-secondary">What's in it</a>
           </div>
           <ul class="hero-trust">
@@ -277,14 +278,14 @@ const BOTTLE_6PACK = `${CLD}/c_fit,w_560,q_auto,f_auto,dpr_auto/JockShock/jocksh
         </p>
 
         <div class="tier-grid">
-          <a href="/products/jockshock/" class="tier">
+          <a href="/products/jockshock/?variant=single" class="tier">
             <img class="tier-img" src={BOTTLE_SINGLE} alt="JockShock 32oz single bottle" loading="lazy" />
             <div class="tier-label">Single</div>
             <div class="tier-detail">1 &times; 32oz</div>
             <div class="tier-price">$24.99</div>
             <div class="tier-bottom">Get it &rarr;</div>
           </a>
-          <a href="/products/jockshock/" class="tier featured">
+          <a href="/products/jockshock/?variant=athlete" class="tier featured">
             <span class="tier-badge">Most Pick This</span>
             <img class="tier-img" src={BOTTLE_3PACK} alt="JockShock 3-pack, three 32oz bottles" loading="lazy" />
             <div class="tier-label">3-Pack</div>
@@ -294,7 +295,7 @@ const BOTTLE_6PACK = `${CLD}/c_fit,w_560,q_auto,f_auto,dpr_auto/JockShock/jocksh
             <div class="tier-ship">Free shipping</div>
             <div class="tier-bottom">Get it &rarr;</div>
           </a>
-          <a href="/products/jockshock/" class="tier">
+          <a href="/products/jockshock/?variant=team" class="tier">
             <img class="tier-img" src={BOTTLE_6PACK} alt="JockShock 6-pack, six 32oz bottles" loading="lazy" />
             <div class="tier-label">Shift Supply</div>
             <div class="tier-detail">6 &times; 32oz</div>
@@ -304,7 +305,7 @@ const BOTTLE_6PACK = `${CLD}/c_fit,w_560,q_auto,f_auto,dpr_auto/JockShock/jocksh
             <div class="tier-bottom">Get it &rarr;</div>
           </a>
         </div>
-        <p class="ship-note">Free shipping on 3 bottles or more.</p>
+        <p class="ship-note">Free shipping on JockShock orders of ${FREE_SHIPPING_MIN_SUBTOTAL} or more in the contiguous US.</p>
       </div>
     </section>
 
@@ -354,8 +355,8 @@ const BOTTLE_6PACK = `${CLD}/c_fit,w_560,q_auto,f_auto,dpr_auto/JockShock/jocksh
           <details>
             <summary>What's your return policy?</summary>
             <p>
-              30 days, no questions, keep what's left. If JockShock doesn't work
-              for you, email us and we'll refund the bottle.
+              Return unused, unopened bottles within 30 days of delivery.
+              You pay return shipping. <a href="/returns/"><u>See the return policy</u></a> for details and damaged items.
             </p>
           </details>
         </div>
@@ -366,7 +367,7 @@ const BOTTLE_6PACK = `${CLD}/c_fit,w_560,q_auto,f_auto,dpr_auto/JockShock/jocksh
     <section class="final-cta">
       <div class="final-cta-inner">
         <h2>Ready for the next call.</h2>
-        <p>Try it for 30 days. If it doesn't work, we refund it.</p>
+        <p>Choose a bottle for your bag or a pack for the station.</p>
         <a href="/products/jockshock/" class="cta-primary">Get JockShock</a>
       </div>
     </section>

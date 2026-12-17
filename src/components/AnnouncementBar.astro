@@ -11,11 +11,8 @@
  * src/lib/carrier-service.ts) and declared to Google via <g:shipping> in
  * src/pages/api/google-shopping-feed.xml.ts. Change one, change all three.
  */
-// Links to the Athlete Pack — the exact SKU that earns the offer the bar
-// advertises. Sending it to the generic PDP would drop the shopper on the
-// $24.99 single, which does NOT qualify, contradicting the bar in one click.
-// ?variant=athlete matches the deep-link convention the homepage tiers use.
-const message = "Free shipping on 3+ bottles";
+import { FREE_SHIPPING_MIN_SUBTOTAL } from "../utils/packs";
+const message = `Free shipping on $${FREE_SHIPPING_MIN_SUBTOTAL}+`;
 const href = "/products/jockshock/?variant=athlete";
 const cta = "Get the Athlete Pack";
 ---

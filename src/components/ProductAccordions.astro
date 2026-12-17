@@ -10,12 +10,14 @@
  * If a policy page changes, change it here too, or the PDP contradicts the
  * policy it links to. No placeholder text may ship on this component again.
  */
+import { FREE_SHIPPING_MIN_SUBTOTAL } from "../utils/packs";
+
 const accordions = [
   {
     title: "Shipping",
     icon: "truck",
     content:
-      "Free shipping on orders of 3 bottles or more. On single bottles, shipping is calculated at checkout before you pay. Orders ship from Georgia within 1–2 business days, with tracking emailed when they leave. Standard delivery typically runs 3–6 business days via USPS or UPS. We ship to the 48 contiguous states.",
+      `Free shipping on JockShock orders of $${FREE_SHIPPING_MIN_SUBTOTAL} or more. On smaller orders, shipping is calculated at checkout before you pay. Orders ship from Georgia within 1–2 business days, with tracking emailed when they leave. Standard delivery typically runs 3–6 business days via USPS or UPS. We ship to the 48 contiguous states.`,
     href: "/shipping/",
     linkText: "Full shipping policy",
   },
