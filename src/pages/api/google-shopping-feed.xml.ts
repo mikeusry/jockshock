@@ -23,6 +23,7 @@
  * Point the JockShock Merchant Center scheduled fetch at:
  *   https://www.jockshockspray.com/api/google-shopping-feed.xml
  */
+import { meetsShippingThreshold } from "../../utils/packs";
 import type { APIRoute } from "astro";
 import { config } from "../../utils/config";
 
@@ -70,16 +71,15 @@ const VARIANT_SHIPPING_LB: Record<string, number> = {
 // The single bottle deliberately declares its real rate rather than free: at
 // ~$12 freight on a $24.99 item, free shipping there would eat 62% of the margin.
 // Paying it is what makes the $59.99 pack the better buy.
-const FREE_SHIPPING_MIN_SUBTOTAL = 59.99;
 const SINGLE_BOTTLE_SHIPPING_USD = "12.00";
 
 const VARIANT_DESCRIPTIONS: Record<string, string> = {
   "JOCKSHOCK-32oz":
-    "Pro-grade equipment deodorizer — goes after gear funk at the source, not the surface. Cleats, pads, mouthguard, gym bag. 32 oz. No fragrance, no bleach. Built by D1 athletes. Powered by ZeroPoint Technology. Made in USA. 30-day money-back.",
+    "Pro-grade equipment deodorizer — goes after gear funk at the source, not the surface. Cleats, pads, mouthguard, gym bag. 32 oz. No fragrance, no bleach. Built by D1 athletes. Powered by ZeroPoint Technology. Made in USA. 30-day returns on unused, unopened bottles.",
   "JOCKSHOCK-3x32oz-Pack":
-    "JockShock Athlete Pack — three 32 oz bottles of pro-grade gear deodorizer. Treat cleats, pads, mouthguard, and gym bag at the source. No fragrance, no bleach. Powered by ZeroPoint Technology. Made in USA. 30-day money-back.",
+    "JockShock Athlete Pack — three 32 oz bottles of pro-grade gear deodorizer. Treat cleats, pads, mouthguard, and gym bag at the source. No fragrance, no bleach. Powered by ZeroPoint Technology. Made in USA. 30-day returns on unused, unopened bottles.",
   "JOCKSHOCK-6x32oz-Pack":
-    "JockShock 6-Pack — six 32 oz spray bottles of pro-grade gear deodorizer. Enough for the whole team. Goes after gear funk at the source. No fragrance, no bleach. Powered by ZeroPoint Technology. Made in USA. 30-day money-back.",
+    "JockShock 6-Pack — six 32 oz spray bottles of pro-grade gear deodorizer. Enough for the whole team. Goes after gear funk at the source. No fragrance, no bleach. Powered by ZeroPoint Technology. Made in USA. 30-day returns on unused, unopened bottles.",
 };
 
 // Pack-size suffix only. Parent title is Shopify product.title — ChatGPT Catalog
@@ -219,7 +219,7 @@ export const GET: APIRoute = async () => {
         `      <g:shipping>`,
         `        <g:country>US</g:country>`,
         `        <g:service>Standard</g:service>`,
-        `        <g:price>${esc(parseFloat(v.price.amount) >= FREE_SHIPPING_MIN_SUBTOTAL ? "0.00" : SINGLE_BOTTLE_SHIPPING_USD)} USD</g:price>`,
+        `        <g:price>${esc(meetsShippingThreshold(parseFloat(v.price.amount)) ? "0.00" : SINGLE_BOTTLE_SHIPPING_USD)} USD</g:price>`,
         `      </g:shipping>`,
         `    </item>`,
       ].join("\n");

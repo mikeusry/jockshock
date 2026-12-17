@@ -10,6 +10,7 @@
  *
  * Self-styled — same dark register as returns.astro / privacy.astro.
  */
+import { FREE_SHIPPING_MIN_SUBTOTAL } from "../utils/packs";
 import BaseLayout from "../layouts/BaseLayout.astro";
 
 const title = "Shipping Policy | JockShock";
@@ -54,12 +55,12 @@ const lastUpdated = "June 2026";
       <section>
         <h2>Carriers &amp; cost</h2>
         <p>
-          <strong>Orders of 3 bottles or more ship free</strong> to the 48
-          contiguous states — that includes the Athlete Pack, the Team Pack, and
-          any combination totaling $59.99 or more.
+          <strong>JockShock-only orders totaling ${FREE_SHIPPING_MIN_SUBTOTAL} or more ship free</strong>
+          to the 48 contiguous states. The Athlete Pack and Team Pack both
+          qualify at their regular prices.
         </p>
         <p>
-          On single bottles, we ship via USPS and UPS and the cost is calculated
+          For other orders, USPS or UPS shipping is calculated
           and shown at checkout before you pay, based on your cart and
           destination.
         </p>

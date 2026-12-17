@@ -9,6 +9,7 @@
  * Voice: Aaron's voice (per brand-brief.md). Default JockShock persona.
  * No unsubstantiated claims — see Claims Register in the brand brief.
  */
+import { initialPack } from "../../utils/packs";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { getProductByHandle } from "../../utils/shopify";
 import { setCache } from "../../utils/cache";
@@ -33,7 +34,12 @@ if (!product) {
   Astro.response.status = 500;
 }
 
-setCache.short(Astro);
+const requestedPack = Astro.url.searchParams.get("variant");
+if (requestedPack !== null) {
+  Astro.response.headers.set("Cache-Control", "private, no-store");
+} else {
+  setCache.short(Astro);
+}
 
 const reviewData = product ? await fetchProductReviews(product.id) : null;
 const shopifyProductId = product ? numericShopifyId(product.id) : "";
@@ -196,7 +202,7 @@ const productJsonLd = PRODUCT_LD ? [PRODUCT_LD] : [];
     <article class="pdp">
       {/* Hero */}
       <section class="hero">
-        <JockShockPDP client:load variants={variants} initialSku="JOCKSHOCK-3x32oz-Pack" />
+        <JockShockPDP client:load variants={variants} initialSku={initialPack(variants, requestedPack)} />
       </section>
 
       {/* The mechanism */}
@@ -553,8 +559,8 @@ const productJsonLd = PRODUCT_LD ? [PRODUCT_LD] : [];
             <details>
               <summary>What's your return policy?</summary>
               <p>
-                Try it for 30 days. If it doesn't work for you, email us and
-                we'll refund the bottle — keep what's left.
+                Return unused, unopened bottles within 30 days of delivery.
+                You pay return shipping. <a href="/returns/"><u>See the return policy</u></a> for details and damaged items.
               </p>
             </details>
           </div>

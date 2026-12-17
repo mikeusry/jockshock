@@ -29,6 +29,7 @@ export const CartItemResult = z.object({
     totalAmount: MoneyV2Result,
   }),
   merchandise: z.object({
+    sku: z.string().nullish(),
     id: z.string(),
     title: z.string(),
     product: z.object({

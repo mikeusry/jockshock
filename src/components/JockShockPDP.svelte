@@ -4,6 +4,7 @@
    * Variant selection + active image + add-to-cart, all client-side so the
    * selected variant updates without a full reload.
    */
+  import { meetsShippingThreshold, FREE_SHIPPING_MIN_SUBTOTAL } from "../utils/packs";
   import { onMount } from "svelte";
   import { addCartItem, isCartUpdating } from "../stores/cart";
   import { nextMetaEventId, trackMeta } from "../utils/meta-pixel";
@@ -147,14 +148,13 @@
           {#if v.savingsLabel}
             <span class="variant-savings">{v.savingsLabel}</span>
           {/if}
-          {#if v.bottleCount >= 3}
-            <!-- 3+ bottles unlock free ship — same lock as AnnouncementBar, Nexus carrier-service, Google feed. Single stays silent. -->
+          {#if meetsShippingThreshold(Number(v.price.amount))}
             <span class="variant-ship">Free shipping</span>
           {/if}
         </button>
       {/each}
     </div>
-    <p class="ship-note">Free shipping on 3 bottles or more.</p>
+    <p class="ship-note"><a href="/shipping/">Free shipping on ${FREE_SHIPPING_MIN_SUBTOTAL}+ in the contiguous US.</a> For smaller orders, shipping is calculated at checkout.</p>
 
     <!-- Add to cart -->
     <button
@@ -175,7 +175,7 @@
     <ul class="trust-row">
       <li>ZeroPoint Technology</li>
       <li>Made in USA</li>
-      <li>30-day money-back</li>
+      <li><a href="/returns/">30-day returns on unused, unopened bottles</a></li>
     </ul>
   </div>
 </div>
@@ -360,6 +360,7 @@
     color: #9ca3af;
     font-size: 0.8125rem;
   }
+  .trust-row a, .ship-note a { text-decoration: underline; }
   .trust-row li {
     display: flex;
     align-items: center;

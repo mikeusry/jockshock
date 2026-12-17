@@ -16,6 +16,7 @@ fragment cartFragment on Cart {
       merchandise {
         ...on ProductVariant {
           id
+          sku
           title
           image {
             url
