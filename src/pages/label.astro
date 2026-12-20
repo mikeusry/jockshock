@@ -5,6 +5,8 @@
  * The QR printed on the 32oz bottle resolves here:
  *   /label?utm_source=label&utm_medium=qr&utm_campaign=jockshock-label&utm_content=product-label
  *
+ * The 6oz sleeve uses /6oz, which redirects here with utm_content=6oz-sleeve.
+ *
  * Audience: someone holding the bottle. They already bought it. Three jobs,
  * in priority order:
  *   1. How to use it (they just got it, want quick directions)
@@ -26,9 +28,11 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import StepBadge from "../components/StepBadge.astro";
 
+const isSixOz = Astro.url.searchParams.get("utm_content") === "6oz-sleeve";
+
 const title = "Welcome to JockShock — How to Use Your Bottle";
 const description =
-  "You scanned the bottle. Here's the 60-second routine, plus reorder and gear-care tips. Powered by ZeroPoint Technology.";
+  "You scanned the bottle. Here's the three-step routine, plus reorder and gear-care tips. Powered by ZeroPoint Technology.";
 
 const HERO_BOTTLE =
   "https://res.cloudinary.com/southland-organics/image/upload/c_fit,w_560,q_auto,f_auto,dpr_auto/JockShock/jockshock-32oz-single-2026.png";
@@ -39,46 +43,44 @@ const HERO_BOTTLE =
     {/* HERO — confirm they're in the right place */}
     <section class="hero">
       <div class="hero-inner">
-        <p class="eyebrow">You scanned the bottle.</p>
+        <p class="eyebrow">{isSixOz ? "You scanned the 6 oz bottle." : "You scanned the bottle."}</p>
         <h1>You're in the right place.</h1>
         <p class="sub">
           Quick directions, reorder, and gear-care drops — all below.
           Powered by ZeroPoint Technology.
         </p>
-        <img class="hero-bottle" src={HERO_BOTTLE} alt="JockShock 32oz" />
+        {!isSixOz && <img class="hero-bottle" src={HERO_BOTTLE} alt="JockShock 32oz" />}
       </div>
     </section>
 
     {/* HOW TO USE — the #1 reason someone scans */}
     <section class="routine">
       <div class="routine-inner">
-        <p class="eyebrow">60-second routine</p>
-        <h2>Spray. Air. Done.</h2>
+        <p class="eyebrow">After every use</p>
+        <h2>Spray. Shock. Play.</h2>
         <p class="sub">
-          Works best as a habit, not a rescue mission. A minute after practice
-          keeps your gear, your bag, and your car from turning into a
-          hockey-bag horror show.
+          Make it a habit after every practice or game.
         </p>
         <ol class="steps">
           <li>
             <StepBadge number="1" tone="yellow" size={56} class="step-badge" />
             <h3>Spray</h3>
-            <p>Inside the pads. Inside the helmet. Inside the bag. Saturate, don't mist.</p>
+            <p>Hold 6–8 inches from gear.</p>
           </li>
           <li>
             <StepBadge number="2" tone="yellow" size={56} class="step-badge" />
-            <h3>Air</h3>
-            <p>Two minutes. Hang it if you can.</p>
+            <h3>Shock</h3>
+            <p>Mist evenly after every use.</p>
           </li>
           <li>
             <StepBadge number="3" tone="yellow" size={56} class="step-badge" />
-            <h3>Done</h3>
-            <p>Tomorrow's practice doesn't smell like yesterday's.</p>
+            <h3>Play</h3>
+            <p>Let gear dry before use.</p>
           </li>
         </ol>
         <p class="routine-note">
-          For shoes and cleats: spray the inside, leave them open overnight.
-          For gear bags: spray the empty bag at the end of the week.
+          Mist the inside of pads, helmets, gloves, skates and cleats.
+          Let gear dry before use.
         </p>
       </div>
     </section>
@@ -89,8 +91,7 @@ const HERO_BOTTLE =
         <p class="eyebrow">Running low?</p>
         <h2>Get your next bottle.</h2>
         <p class="sub">
-          A 32oz lasts most athletes 6–10 weeks of heavy use. Reorder before
-          you run out — gear funk is easier to prevent than to undo.
+          {isSixOz ? "Keep your 6 oz bottle in your gear bag. Stock up with the 32 oz bottle or multipacks for home and team use." : "Reorder before you run out — gear funk is easier to prevent than to undo."}
         </p>
         <a href="/products/jockshock/" class="cta-primary">Reorder JockShock</a>
         <a href="/" class="cta-secondary">See packs &amp; pricing</a>
@@ -137,7 +138,7 @@ const HERO_BOTTLE =
       <div class="help-inner">
         <h2>Questions about your bottle?</h2>
         <p>
-          Common ones — what gear it's safe on, why a 32oz, what's in it — are
+          Common ones — what gear to spray, how to use it, what's in it — are
           answered on the homepage FAQ.
         </p>
         <a href="/#faq" class="cta-secondary">See the FAQ</a>
@@ -168,7 +169,9 @@ const HERO_BOTTLE =
             body: JSON.stringify({
               email: email,
               company_website: honey,
-              source: "jockshock-bottle-label-qr",
+              source: new URLSearchParams(location.search).get("utm_content") === "6oz-sleeve"
+                ? "jockshock-bottle-label-qr-6oz"
+                : "jockshock-bottle-label-qr",
               persona: "aaron",
             }),
           });
