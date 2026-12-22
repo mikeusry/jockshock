@@ -6,7 +6,7 @@
 Astro 5 + Svelte storefront, Shopify headless integration in `src/utils/shopify.ts`, Vercel server adapter in `astro.config.mjs`. Application routes in `src/pages/`, components and layouts in `src/components/` and `src/layouts/`, cart store in `src/stores/cart.ts`. Existing documentation includes launch, outreach, SEO and research notes under `docs/`; dated plans are historical until verified.
 
 ## Commands and checks
-- Node 20+ per package manifest. `npm ci`, `npm run dev`, `npm run typecheck`, `npm run build`, `npm run preview`. Build runs `scripts/gen-page-dates.mjs` through prebuild. There is no root test script; inspect relevant existing test fixtures and validate actual behavior before claiming success.
+- Node 20+ per package manifest. `npm ci`, `npm run dev`, `npm run typecheck`, `npm run build`, `npm run preview`. Build runs `scripts/gen-page-dates.mjs` through prebuild. Run `npm test` (Vitest) and `npm run test:packs` (Node test runner) for applicable changes.
 - The README still describes its starter template and is incomplete as a JockShock operational guide. Use current package/config/routes as the source of development and deployment behavior.
 
 ## Product and storefront
