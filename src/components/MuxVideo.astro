@@ -59,6 +59,7 @@ const captionSrc = trackId
     data-src={src}
     data-playback-id={playbackId}
     poster={poster}
+    crossorigin={captionSrc ? "anonymous" : undefined}
     controls={!autoplay}
     muted={autoplay ? true : undefined}
     loop={loop ? true : undefined}

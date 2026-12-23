@@ -1,0 +1,583 @@
+---
+/**
+ * GearCheck — "What's in your bag?" sport picker + tap-as-you-mist checklist.
+ *
+ * Progressive enhancement:
+ *   - No JS: every sport panel renders server-side, stacked, with a jump-link
+ *     nav. Checkboxes are native and still toggle. Nothing is hidden.
+ *   - JS: a native radio group (arrow-key support for free) picks the sport,
+ *     inactive panels get the `hidden` attribute (so their controls leave the
+ *     focus order), and a single polite live region announces progress.
+ *
+ * Each sport panel keeps its own checks while you switch — the count shown is
+ * always for the selected sport. "Start over" clears the current sport.
+ * No timers, no storage, no network, no data collection.
+ *
+ * Copy rules: placement tips + the canonical 6–8 inch / dry-before-use lines
+ * only. Never say gear IS dry, no dry times, no microbial/medical/skin claims.
+ */
+import { ROUTINE_STEPS } from "../data/usage";
+
+interface Props {
+  defaultSport?: string;
+}
+
+const { defaultSport = "lacrosse" } = Astro.props;
+
+const DISTANCE = ROUTINE_STEPS[0].text; // "Hold 6–8 inches from gear."
+const DRY = ROUTINE_STEPS[2].text; // "Let gear dry before use."
+
+const SPORTS = [
+  {
+    id: "lacrosse",
+    name: "Lacrosse",
+    tag: "LAX",
+    items: [
+      { id: "helmet", name: "Helmet", tip: "Mist the inside padding and chin pad." },
+      { id: "gloves", name: "Gloves", tip: "Open the cuffs. Mist inside each glove." },
+      { id: "pads", name: "Shoulder & arm pads", tip: "Mist the inside padding." },
+      { id: "cleats", name: "Cleats", tip: "Loosen laces, pull the tongue up, mist inside." },
+    ],
+  },
+  {
+    id: "hockey",
+    name: "Hockey",
+    tag: "HKY",
+    items: [
+      { id: "helmet", name: "Helmet", tip: "Mist the inside foam padding." },
+      { id: "gloves", name: "Gloves", tip: "Mist inside the cuffs and palms." },
+      { id: "pads", name: "Shin & elbow pads", tip: "Unstrap and mist the inside padding." },
+      { id: "skates", name: "Skates", tip: "Pull the tongue forward. Mist inside the boot." },
+    ],
+  },
+  {
+    id: "football",
+    name: "Football",
+    tag: "FB",
+    items: [
+      { id: "helmet", name: "Helmet", tip: "Mist the inside pads and jaw pads." },
+      { id: "pads", name: "Shoulder pads", tip: "Flip them over. Mist the underside padding." },
+      { id: "gloves", name: "Gloves", tip: "Mist inside each glove." },
+      { id: "cleats", name: "Cleats", tip: "Loosen laces, pull the tongue up, mist inside." },
+    ],
+  },
+  {
+    id: "soccer",
+    name: "Soccer",
+    tag: "SOC",
+    items: [
+      { id: "pads", name: "Shin guards", tip: "Mist the inside face of each guard." },
+      { id: "cleats", name: "Cleats", tip: "Loosen laces, pull the tongue up, mist inside." },
+      { id: "gloves", name: "Keeper gloves", tip: "Playing goal? Mist inside each glove." },
+    ],
+  },
+  {
+    id: "baseball",
+    name: "Baseball / Softball",
+    tag: "BSB",
+    items: [
+      { id: "helmet", name: "Batting helmet", tip: "Mist the inside padding." },
+      { id: "gloves", name: "Batting gloves", tip: "Mist inside each glove." },
+      { id: "catcher", name: "Catcher's gear", tip: "Mist inside the mask pads, chest protector and leg guards." },
+      { id: "cleats", name: "Cleats", tip: "Loosen laces, pull the tongue up, mist inside." },
+    ],
+  },
+] as const;
+
+const initial = SPORTS.some((s) => s.id === defaultSport) ? defaultSport : SPORTS[0].id;
+---
+
+<section class="gc" id="gear-check" aria-labelledby="gc-title" data-gc data-default={initial}>
+  <div class="gc-wrap">
+    <header class="gc-head">
+      <p class="gc-kicker">Locker-room gear check</p>
+      <h2 id="gc-title" class="gc-title">What's in <span>your bag?</span></h2>
+      <p class="gc-sub">Pick your sport. Tap the gear you have as you mist it.</p>
+    </header>
+
+    {/* JS: native radio group. Hidden (out of focus order) until enhanced. */}
+    <fieldset class="gc-picker" data-gc-picker hidden>
+      <legend class="gc-legend">Pick your sport</legend>
+      <div class="gc-sports">
+        {SPORTS.map((s) => (
+          <label class="gc-sport">
+            <input
+              type="radio"
+              name="gc-sport"
+              value={s.id}
+              checked={s.id === initial}
+              aria-controls={`gc-panel-${s.id}`}
+            />
+            <span class="gc-sport-card">
+              <span class="gc-sport-tag" aria-hidden="true">{s.tag}</span>
+              <span class="gc-sport-name">{s.name}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+
+    {/* No JS: plain jump links to every stacked panel. Removed when enhanced. */}
+    <nav class="gc-jump" aria-label="Jump to a sport" data-gc-jump>
+      <span class="gc-legend">Pick your sport</span>
+      <ul>
+        {SPORTS.map((s) => (
+          <li><a href={`#gc-panel-${s.id}`}>{s.name}</a></li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="gc-panels">
+      {SPORTS.map((s) => (
+        <div
+          class="gc-panel"
+          id={`gc-panel-${s.id}`}
+          role="group"
+          aria-labelledby={`gc-panel-title-${s.id}`}
+          data-gc-panel={s.id}
+          data-gc-name={s.name}
+        >
+          <div class="gc-panel-head">
+            <h3 class="gc-panel-title" id={`gc-panel-title-${s.id}`}>
+              <span class="gc-panel-tag" aria-hidden="true">{s.tag}</span>
+              {s.name} bag
+            </h3>
+            <div class="gc-score" data-gc-score hidden>
+              <p class="gc-count">
+                <span data-gc-done>0</span><span class="gc-of">/{s.items.length}</span>
+                <span class="gc-count-label">misted</span>
+              </p>
+              <div class="gc-bar" aria-hidden="true">
+                {s.items.map(() => <span class="gc-seg" />)}
+              </div>
+            </div>
+          </div>
+
+          <ul class="gc-items">
+            {s.items.map((item, i) => (
+              <li>
+                <input
+                  type="checkbox"
+                  class="gc-check"
+                  id={`gc-${s.id}-${item.id}`}
+                  aria-describedby={`gc-${s.id}-${item.id}-tip`}
+                  data-gc-item
+                />
+                <label class="gc-item" for={`gc-${s.id}-${item.id}`}>
+                  <span class="gc-item-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                  <span class="gc-item-body">
+                    <span class="gc-item-name">{item.name}</span>
+                    <span class="gc-item-tip" id={`gc-${s.id}-${item.id}-tip`}>{item.tip}</span>
+                  </span>
+                  <span class="gc-box" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" focusable="false">
+                      <path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square" />
+                    </svg>
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+
+          <p class="gc-rule">
+            <strong>Every piece:</strong> {DISTANCE} {DRY}
+          </p>
+
+          <div class="gc-done" data-gc-complete hidden>
+            <p class="gc-done-title">Bag done.</p>
+            <p class="gc-done-text">Let it dry before your next use.</p>
+          </div>
+
+          <button type="button" class="gc-reset" data-gc-reset hidden>
+            Start over
+          </button>
+        </div>
+      ))}
+    </div>
+
+    <p class="gc-live visually-hidden" role="status" aria-live="polite" data-gc-live></p>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-gc]");
+  if (root) {
+    const picker = root.querySelector<HTMLFieldSetElement>("[data-gc-picker]");
+    const jump = root.querySelector<HTMLElement>("[data-gc-jump]");
+    const live = root.querySelector<HTMLElement>("[data-gc-live]");
+    const panels = Array.from(root.querySelectorAll<HTMLElement>("[data-gc-panel]"));
+    const radios = Array.from(root.querySelectorAll<HTMLInputElement>('input[name="gc-sport"]'));
+
+    const announce = (msg: string) => {
+      if (!live) return;
+      // Clear first so repeating the same message is still announced.
+      live.textContent = "";
+      window.setTimeout(() => {
+        live.textContent = msg;
+      }, 40);
+    };
+
+    const update = (panel: HTMLElement) => {
+      const boxes = Array.from(panel.querySelectorAll<HTMLInputElement>("[data-gc-item]"));
+      const done = boxes.filter((b) => b.checked).length;
+      const total = boxes.length;
+      const counter = panel.querySelector<HTMLElement>("[data-gc-done]");
+      if (counter) counter.textContent = String(done);
+      panel.querySelectorAll<HTMLElement>(".gc-seg").forEach((seg, i) => {
+        seg.classList.toggle("is-on", i < done);
+      });
+      const complete = done === total;
+      const completeEl = panel.querySelector<HTMLElement>("[data-gc-complete]");
+      if (completeEl) completeEl.hidden = !complete;
+      panel.classList.toggle("is-complete", complete);
+      const reset = panel.querySelector<HTMLButtonElement>("[data-gc-reset]");
+      if (reset) reset.hidden = done === 0;
+      return { done, total, complete };
+    };
+
+    const status = (panel: HTMLElement) => {
+      const { done, total, complete } = update(panel);
+      const name = panel.dataset.gcName || "";
+      return complete
+        ? `${name}: all ${total} misted. Let it dry before your next use.`
+        : `${name}: ${done} of ${total} misted.`;
+    };
+
+    const show = (id: string, speak: boolean) => {
+      panels.forEach((p) => {
+        p.hidden = p.dataset.gcPanel !== id;
+      });
+      const active = panels.find((p) => p.dataset.gcPanel === id);
+      if (active && speak) announce(`${active.dataset.gcName} selected. ${status(active)}`);
+    };
+
+    // Enhance.
+    root.classList.add("is-enhanced");
+    if (picker) picker.hidden = false;
+    if (jump) jump.hidden = true;
+    panels.forEach((p) => {
+      p.querySelectorAll<HTMLElement>("[data-gc-score]").forEach((s) => (s.hidden = false));
+      update(p);
+    });
+
+    const checked = radios.find((r) => r.checked);
+    show(checked ? checked.value : root.dataset.default || "lacrosse", false);
+
+    radios.forEach((r) => {
+      r.addEventListener("change", () => {
+        if (r.checked) show(r.value, true);
+      });
+    });
+
+    panels.forEach((panel) => {
+      panel.addEventListener("change", (e) => {
+        const t = e.target as HTMLElement;
+        if (t.matches("[data-gc-item]")) announce(status(panel));
+      });
+      const reset = panel.querySelector<HTMLButtonElement>("[data-gc-reset]");
+      reset?.addEventListener("click", () => {
+        panel.querySelectorAll<HTMLInputElement>("[data-gc-item]").forEach((b) => (b.checked = false));
+        announce(`${panel.dataset.gcName}: checklist cleared. ${status(panel)}`);
+        panel.querySelector<HTMLInputElement>("[data-gc-item]")?.focus();
+      });
+    });
+  }
+</script>
+
+<style>
+  .gc {
+    --y: #FFE500;
+    --k: #0a0a0a;
+    background:
+      repeating-linear-gradient(135deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 14px),
+      var(--carbon-black);
+    color: #fafafa;
+    padding: 40px 16px 44px;
+    border-top: 4px solid var(--y);
+    scroll-margin-top: 64px;
+  }
+  .gc-wrap { max-width: 880px; margin: 0 auto; }
+  .visually-hidden {
+    position: absolute !important;
+    width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+  }
+
+  .gc-kicker {
+    margin: 0 0 6px;
+    font: 700 12px/1 "Inter", sans-serif;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--y);
+  }
+  .gc-title {
+    margin: 0;
+    font-family: "Bebas Neue", sans-serif;
+    font-weight: 400;
+    font-size: clamp(44px, 13vw, 84px);
+    line-height: 0.9;
+    letter-spacing: 0.01em;
+    color: #fff;
+  }
+  .gc-title span { color: var(--y); display: inline-block; }
+  .gc-sub { margin: 10px 0 20px; font-size: 16px; line-height: 1.4; color: #e5e5e5; }
+
+  .gc-legend {
+    display: block;
+    padding: 0;
+    margin: 0 0 10px;
+    font: 800 12px/1 "Inter", sans-serif;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #bdbdbd;
+  }
+
+  /* SPORT PICKER — jersey-number tiles */
+  .gc-picker { border: 0; margin: 0 0 18px; padding: 0; min-width: 0; }
+  .gc-picker[hidden], .gc-jump[hidden] { display: none; }
+  .gc-sports {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 8px;
+  }
+  .gc-sport { position: relative; display: block; cursor: pointer; }
+  .gc-sport input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .gc-sport-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 76px;
+    padding: 10px 10px 9px;
+    background: #1b1b1b;
+    border: 2px solid #333;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+  }
+  .gc-sport-tag {
+    font-family: "Bebas Neue", sans-serif;
+    font-size: 34px;
+    line-height: 0.85;
+    color: #6b6b6b;
+  }
+  .gc-sport-name {
+    font: 800 12px/1.15 "Inter", sans-serif;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #fff;
+  }
+  .gc-sport input:checked + .gc-sport-card {
+    background: var(--y);
+    border-color: var(--y);
+  }
+  .gc-sport input:checked + .gc-sport-card .gc-sport-tag,
+  .gc-sport input:checked + .gc-sport-card .gc-sport-name { color: var(--k); }
+  .gc-sport:hover .gc-sport-card { border-color: #777; }
+  .gc-sport input:focus-visible + .gc-sport-card {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+  }
+
+  /* NO-JS jump links */
+  .gc-jump { margin: 0 0 20px; }
+  .gc-jump ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .gc-jump a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 2px solid var(--y);
+    color: var(--y);
+    font: 800 13px/1 "Inter", sans-serif;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .gc-jump a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+  /* PANELS — stacked without JS, one at a time with JS */
+  .gc-panels { display: grid; gap: 28px; }
+  .gc-panel { scroll-margin-top: 72px; }
+  .gc-panel[hidden] { display: none; }
+  .gc-panel-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .gc-panel-title {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: "Bebas Neue", sans-serif;
+    font-weight: 400;
+    font-size: clamp(28px, 7vw, 40px);
+    line-height: 1;
+    color: #fff;
+  }
+  .gc-panel-tag {
+    background: var(--y);
+    color: var(--k);
+    padding: 4px 7px 2px;
+    font-size: 0.6em;
+    line-height: 1;
+  }
+
+  /* Scoreboard */
+  .gc-score { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .gc-score[hidden] { display: none; }
+  .gc-count {
+    margin: 0;
+    font-family: "Bebas Neue", sans-serif;
+    font-size: 40px;
+    line-height: 0.85;
+    color: var(--y);
+    font-variant-numeric: tabular-nums;
+  }
+  .gc-of { color: #8a8a8a; }
+  .gc-count-label {
+    margin-left: 6px;
+    font: 800 11px/1 "Inter", sans-serif;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #bdbdbd;
+    vertical-align: middle;
+  }
+  .gc-bar { display: flex; gap: 4px; }
+  .gc-seg {
+    width: 26px;
+    height: 8px;
+    background: #333;
+    transform: skewX(-20deg);
+  }
+  .gc-seg.is-on { background: var(--y); }
+
+  /* GEAR TILES */
+  .gc-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .gc-items li { position: relative; }
+  .gc-check {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+  }
+  .gc-item {
+    display: grid;
+    grid-template-columns: 40px 1fr 44px;
+    align-items: center;
+    gap: 12px;
+    min-height: 72px;
+    padding: 12px 12px 12px 14px;
+    background: #fff;
+    color: var(--k);
+    cursor: pointer;
+    border-left: 6px solid #fff;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  .gc-item-num {
+    font-family: "Bebas Neue", sans-serif;
+    font-size: 34px;
+    line-height: 1;
+    color: #bdbdbd;
+  }
+  .gc-item-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .gc-item-name {
+    font-family: "Bebas Neue", sans-serif;
+    font-size: 26px;
+    line-height: 1;
+    letter-spacing: 0.02em;
+  }
+  .gc-item-tip { font-size: 14px; line-height: 1.35; color: #333; }
+  .gc-box {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 3px solid var(--k);
+    color: transparent;
+    background: #fff;
+  }
+  .gc-item:hover .gc-box { background: #fff9c2; }
+  .gc-check:checked + .gc-item {
+    background: var(--y);
+    border-left-color: var(--k);
+  }
+  .gc-check:checked + .gc-item .gc-item-num { color: var(--k); }
+  .gc-check:checked + .gc-item .gc-box { background: var(--k); color: var(--y); }
+  .gc-check:focus-visible + .gc-item {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+  }
+
+  .gc-rule {
+    margin: 12px 0 0;
+    padding: 10px 12px;
+    border: 1px dashed #555;
+    font-size: 14px;
+    line-height: 1.4;
+    color: #e5e5e5;
+  }
+  .gc-rule strong { color: var(--y); text-transform: uppercase; letter-spacing: 0.06em; font-size: 12px; }
+
+  .gc-done {
+    margin-top: 12px;
+    padding: 16px 18px;
+    background: var(--k);
+    border: 3px solid var(--y);
+  }
+  .gc-done[hidden] { display: none; }
+  .gc-done-title {
+    margin: 0;
+    font-family: "Bebas Neue", sans-serif;
+    font-size: 40px;
+    line-height: 0.95;
+    color: var(--y);
+  }
+  .gc-done-text { margin: 4px 0 0; font-size: 17px; font-weight: 700; color: #fff; }
+
+  .gc-reset {
+    margin-top: 12px;
+    min-height: 44px;
+    padding: 0 16px;
+    background: transparent;
+    border: 2px solid #777;
+    color: #fff;
+    font: 800 13px/1 "Inter", sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .gc-reset[hidden] { display: none; }
+  .gc-reset:hover { border-color: #fff; }
+  .gc-reset:focus-visible { outline: 3px solid var(--y); outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .gc-item, .gc-box, .gc-seg, .gc-sport-card { transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease; }
+    .gc-check:checked + .gc-item .gc-box svg { animation: gc-pop 220ms ease-out; }
+    .gc-panel.is-complete .gc-done { animation: gc-in 260ms ease-out; }
+  }
+  @keyframes gc-pop { from { transform: scale(0.4); } to { transform: scale(1); } }
+  @keyframes gc-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  @media (min-width: 760px) {
+    .gc { padding: 64px 24px; }
+    .gc-sports { grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    .gc-sport-card { min-height: 92px; padding: 12px; }
+    .gc-sport-tag { font-size: 44px; }
+    .gc-items { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .gc-item { min-height: 96px; }
+  }
+</style>

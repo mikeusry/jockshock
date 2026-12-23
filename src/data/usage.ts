@@ -39,3 +39,14 @@ export function getQrContext(params: URLSearchParams): QrContext {
   }
   return "generic";
 }
+
+/** Keep shared instructions on the public site, including when sent from a preview. */
+export function getTeamShareUrl(context: QrContext): string {
+  const params = new URLSearchParams({
+    utm_source: context === "camp" ? "updn" : "team",
+    utm_medium: "share",
+    utm_campaign: context === "camp" ? "camp-2026" : "jockshock-gear-care",
+    utm_content: "digital-card",
+  });
+  return `https://www.jockshockspray.com/label?${params}`;
+}

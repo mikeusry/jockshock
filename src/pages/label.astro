@@ -13,9 +13,16 @@
  *
  * Context resolution lives in getQrContext (src/data/usage.ts); camp wins.
  *
- * Instructions first. The three canonical steps + safety sit at the top so
- * they're on screen right after the header on a phone. Server rendered — no
- * JS needed to read the directions.
+ * Athlete-first order:
+ *   1. Hero — hook + the captioned 32s VIDEOS.routine cut (a "why" story, not
+ *      a how-to demo). Compact split on phones so the video is on screen.
+ *   2. SPRAY. SHOCK. PLAY. — the three canonical steps + all four safety
+ *      lines, server rendered, linked from the hero.
+ *   3. GearCheck — pick your sport, tap gear as you mist it (no-JS: every
+ *      sport rendered stacked).
+ *   4. Send to your team — navigator.share → clipboard → visible link.
+ *   5. Bottle/reorder + adult opt-in (32oz/6oz) or parent/coach links
+ *      (camp/generic), then FAQ.
  *
  * Camp + generic (bare) contexts: instruction-only — no size, no email
  * forms, no advertising tags (BaseLayout skipAdScripts), and only
@@ -31,14 +38,19 @@
  * dry time, no bottle-lifetime promises.
  */
 import BaseLayout from "../layouts/BaseLayout.astro";
+import MuxVideo from "../components/MuxVideo.astro";
+import GearCheck from "../components/GearCheck.astro";
 import {
   ROUTINE_STEPS,
   SAFETY_INSTRUCTIONS,
   getQrContext,
+  getTeamShareUrl,
 } from "../data/usage";
+import { VIDEOS } from "../data/videos";
 
 const qrContext = getQrContext(Astro.url.searchParams);
 const isSixOz = qrContext === "6oz";
+const isCamp = qrContext === "camp";
 // Camp card and bare /label: instruction-only, no size, no ads, no forms.
 const isInstructionOnly = qrContext === "camp" || qrContext === "generic";
 const optinSource = isSixOz
@@ -47,7 +59,7 @@ const optinSource = isSixOz
 
 const title = "How to Use JockShock — Spray. Shock. Play.";
 const description =
-  "JockShock directions: Spray, Shock, Play — plus safety instructions and gear examples. Powered by ZeroPoint Technology.";
+  "JockShock directions: Spray, Shock, Play — plus safety instructions and a sport-by-sport gear checklist. Powered by ZeroPoint Technology.";
 
 const BOTTLE_32 =
   "https://res.cloudinary.com/southland-organics/image/upload/c_fit,w_360,q_auto,f_auto,dpr_auto/JockShock/jockshock-32oz-single-2026.png";
@@ -59,7 +71,20 @@ const eyebrow = isInstructionOnly
     ? "6 oz bottle directions"
     : "32 oz bottle directions";
 
-const GEAR_EXAMPLES = ["Pads", "Helmets", "Gloves", "Skates", "Cleats"];
+// Hero video: the live, captioned 32s portrait "routine" cut. It's a story
+// about why gear care matters — NOT a physical how-to demo. Native controls,
+// captions on (default track), no autoplay, no sound until the athlete taps.
+const routine = VIDEOS.routine;
+const heroBackdrop = `https://image.mux.com/${routine.playbackId}/thumbnail.webp?time=${routine.posterTime}`;
+
+// Team share — full public URL, no personal data, no network calls.
+// Camp shares stay in the camp context; everything else lands on the generic
+// (instruction-only) context via utm_campaign=jockshock-gear-care.
+const shareUrl = getTeamShareUrl(qrContext);
+const shareTitle = "JockShock gear check — Spray. Shock. Play.";
+const shareText = isCamp
+  ? "Practice is over. Gear check: Spray. Shock. Play. Pick your sport and run the checklist."
+  : "Gear that earns the reps earns the maintenance. Spray. Shock. Play. Pick your sport and run the checklist.";
 ---
 
 <BaseLayout
@@ -70,20 +95,70 @@ const GEAR_EXAMPLES = ["Pads", "Helmets", "Gloves", "Skates", "Cleats"];
   hideFooterLeadMagnet={true}
 >
   <div class="js-label">
-    {/* DIRECTIONS — first thing on screen */}
-    <section class="directions" aria-labelledby="directions-title">
+    {/* HERO — athlete hook + the routine video, visible on a phone without scrolling */}
+    <section class="hero" aria-labelledby="hero-title" style={`--hero-bg: url("${heroBackdrop}")`}>
+      <div class="hero-grid">
+        <div class="hero-head">
+          <p class="eyebrow">{eyebrow}</p>
+          <h1 id="hero-title" class="hero-title">
+            <span>Your reps.</span>
+            <span>Your gear.</span>
+            <span class="hl">Your routine.</span>
+          </h1>
+        </div>
+
+        <div class="hero-copy">
+          <p class="hero-line">
+            Practice is over. Take care of the gear that took care of you.
+          </p>
+          <div class="hero-ctas">
+            <a href="#directions" class="cta-primary hero-cta">
+              Spray. Shock. Play.<span class="arrow" aria-hidden="true">↓</span>
+            </a>
+            <a href="#gear-check" class="cta-secondary hero-cta">
+              Pick your sport<span class="arrow" aria-hidden="true">↓</span>
+            </a>
+            <a href="#send-to-team" class="hero-share-link">Send to your team</a>
+          </div>
+        </div>
+
+        <figure class="hero-video">
+          <div class="video-frame">
+            <span class="video-tag" aria-hidden="true">Watch · 0:{routine.durationSeconds}</span>
+            <MuxVideo
+              playbackId={routine.playbackId}
+              trackId={routine.trackId}
+              title={routine.title}
+              posterTime={routine.posterTime}
+              aspect={routine.aspect}
+            />
+            <button type="button" class="video-play" id="routine-play" aria-label="Play the 32-second JockShock video" hidden>
+              <span aria-hidden="true"></span>
+            </button>
+          </div>
+          <figcaption class="video-cap">
+            Gear that earns the reps earns the maintenance. English captions available.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    {/* DIRECTIONS — canonical three steps + safety, server rendered */}
+    <section class="directions" id="directions" aria-labelledby="directions-title">
       <div class="wrap">
-        <p class="eyebrow">{eyebrow}</p>
-        <h1 id="directions-title">How to use JockShock</h1>
+        <p class="eyebrow">How to use JockShock</p>
+        <h2 id="directions-title" class="directions-title">
+          Spray. <span>Shock.</span> Play.
+        </h2>
 
         <ol class="steps">
           {ROUTINE_STEPS.map((step) => (
             <li>
               <span class="step-num" aria-hidden="true">{step.number}</span>
               <div class="step-copy">
-                <h2 class="step-title">
+                <h3 class="step-title">
                   <span class="visually-hidden">Step {step.number}: </span>{step.title}
-                </h2>
+                </h3>
                 <p>{step.text}</p>
               </div>
             </li>
@@ -91,7 +166,9 @@ const GEAR_EXAMPLES = ["Pads", "Helmets", "Gloves", "Skates", "Cleats"];
         </ol>
 
         <div class="safety" role="note" aria-labelledby="safety-title">
-          <h2 id="safety-title" class="safety-title">Safety</h2>
+          <h3 id="safety-title" class="safety-title">
+            <span class="safety-icon" aria-hidden="true">!</span>Safety
+          </h3>
           <ul>
             {SAFETY_INSTRUCTIONS.map((line) => <li>{line}</li>)}
           </ul>
@@ -99,17 +176,48 @@ const GEAR_EXAMPLES = ["Pads", "Helmets", "Gloves", "Skates", "Cleats"];
       </div>
     </section>
 
-    {/* WHAT TO SPRAY — examples from the existing page + lacrosse */}
-    <section class="examples" aria-labelledby="examples-title">
-      <div class="wrap">
-        <h2 id="examples-title" class="section-title">What to spray</h2>
-        <ul class="gear-list">
-          {GEAR_EXAMPLES.map((g) => <li>{g}</li>)}
-        </ul>
-        <p class="example-note">
-          <strong>Lacrosse example:</strong> after practice, mist the inside
-          of your helmet and gloves from 6–8 inches. Let gear dry before use.
-        </p>
+    {/* WHAT'S IN YOUR BAG — sport picker + tap-as-you-mist checklist */}
+    <GearCheck defaultSport="lacrosse" />
+
+    {/* SEND TO YOUR TEAM — native share → clipboard → visible link */}
+    <section class="team" id="send-to-team" aria-labelledby="team-title">
+      <div class="wrap team-grid">
+        <div>
+          <h2 id="team-title" class="team-title">Send to your team</h2>
+          <p class="team-sub">
+            {isCamp
+              ? "Get the whole roster on the same post-practice routine."
+              : "One link. Same routine for the whole locker room."}
+          </p>
+        </div>
+        <div class="team-actions">
+          <button
+            type="button"
+            class="share-btn"
+            id="team-share"
+            data-share-url={shareUrl}
+            data-share-title={shareTitle}
+            data-share-text={shareText}
+            hidden
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+              <path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" />
+            </svg>
+            Send to your team
+          </button>
+          <div class="share-fallback" id="team-share-fallback">
+            <label for="team-share-url" class="share-fallback-label">Copy this link for your team:</label>
+            <input
+              id="team-share-url"
+              class="share-url"
+              type="text"
+              readonly
+              value={shareUrl}
+              spellcheck="false"
+            />
+          </div>
+          <p class="share-status" id="team-share-status" role="status" aria-live="polite"></p>
+        </div>
       </div>
     </section>
 
@@ -214,6 +322,75 @@ const GEAR_EXAMPLES = ["Pads", "Helmets", "Gloves", "Skates", "Cleats"];
     </section>
   </div>
 
+  <script>
+    const playButton = document.getElementById("routine-play") as HTMLButtonElement | null;
+    const routineVideo = document.querySelector<HTMLVideoElement>(".hero-video video");
+    if (playButton && routineVideo) {
+      playButton.hidden = false;
+      playButton.addEventListener("click", async () => {
+        try {
+          await routineVideo.play();
+          routineVideo.focus();
+        } catch {
+          routineVideo.focus();
+        }
+      });
+      routineVideo.addEventListener("playing", () => { playButton.hidden = true; });
+      routineVideo.addEventListener("pause", () => { playButton.hidden = false; });
+      routineVideo.addEventListener("ended", () => { playButton.hidden = false; });
+    }
+
+    // Team share. Progressive: without JS the readable link stays visible.
+    // No network, no personal data — just the public URL + short text.
+    const btn = document.getElementById("team-share") as HTMLButtonElement | null;
+    const fallback = document.getElementById("team-share-fallback");
+    const input = document.getElementById("team-share-url") as HTMLInputElement | null;
+    const statusEl = document.getElementById("team-share-status");
+    if (btn && fallback && input && statusEl) {
+      const url = btn.dataset.shareUrl || input.value;
+      const title = btn.dataset.shareTitle || "";
+      const text = btn.dataset.shareText || "";
+      const say = (msg: string) => {
+        statusEl.textContent = "";
+        window.setTimeout(() => (statusEl.textContent = msg), 40);
+      };
+      const showLink = () => {
+        fallback.hidden = false;
+        input.focus();
+        input.select();
+        say("Copy the link above and send it to your team.");
+      };
+      const copy = async () => {
+        try {
+          if (!navigator.clipboard?.writeText) throw new Error("no clipboard");
+          await navigator.clipboard.writeText(url);
+          say("Link copied. Paste it in your team chat.");
+        } catch {
+          showLink();
+        }
+      };
+
+      btn.hidden = false;
+      fallback.hidden = true;
+
+      btn.addEventListener("click", async () => {
+        const data = { title, text, url };
+        if (typeof navigator.share === "function" && (!navigator.canShare || navigator.canShare(data))) {
+          try {
+            await navigator.share(data);
+            say("Shared.");
+          } catch (err) {
+            // User closed the share sheet — not an error, say nothing.
+            if (err instanceof DOMException && err.name === "AbortError") return;
+            await copy();
+          }
+          return;
+        }
+        await copy();
+      });
+    }
+  </script>
+
   {!isInstructionOnly && (
     <script is:inline define:vars={{ optinSource }}>
       (function () {
@@ -284,22 +461,200 @@ const GEAR_EXAMPLES = ["Pads", "Helmets", "Gloves", "Skates", "Cleats"];
       color: var(--lb-yellow);
       margin: 0 0 6px;
     }
-    h1, .section-title, .step-title, .safety-title {
+    h1, .directions-title, .section-title, .step-title, .safety-title {
       font-family: "Bebas Neue", sans-serif;
       font-weight: 400;
       letter-spacing: 0.03em;
       line-height: 1;
       margin: 0;
     }
-    h1 { font-size: clamp(34px, 9vw, 56px); color: #fff; margin-bottom: 16px; }
     .section-title { font-size: clamp(28px, 6vw, 40px); margin-bottom: 12px; }
+    [hidden] { display: none !important; }
+
+    /* HERO — compact split on phones: headline full width, then copy | video */
+    .hero {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      padding: 18px 16px 22px;
+      background: var(--lb-carbon);
+    }
+    .hero::before {
+      /* Actual video poster, pushed way back — texture, not content. */
+      content: "";
+      position: absolute;
+      inset: -20px;
+      z-index: -2;
+      background: var(--hero-bg) center 30% / cover no-repeat;
+      filter: grayscale(1) contrast(1.15) blur(6px);
+      opacity: 0.22;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background:
+        linear-gradient(180deg, rgba(10,10,10,0.35) 0%, rgba(10,10,10,0.92) 70%, #0a0a0a 100%),
+        linear-gradient(105deg, transparent 62%, rgba(255,229,0,0.12) 62%, rgba(255,229,0,0.12) 64%, transparent 64%);
+    }
+    .hero-grid {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 172px;
+      grid-template-areas:
+        "head  head"
+        "copy  video";
+      column-gap: 14px;
+      row-gap: 12px;
+      align-items: start;
+    }
+    .hero-head { grid-area: head; }
+    .hero-copy { grid-area: copy; align-self: center; }
+    .hero-video { grid-area: video; margin: 0; }
+
+    .hero-title {
+      font-size: clamp(46px, 14.5vw, 104px);
+      line-height: 0.86;
+      letter-spacing: 0.005em;
+      color: #fff;
+      text-transform: uppercase;
+      margin: 0;
+    }
+    .hero-title span { display: block; }
+    .hero-title .hl { color: var(--lb-yellow); }
+
+    .hero-line {
+      margin: 0 0 14px;
+      font-size: 16px;
+      line-height: 1.35;
+      font-weight: 700;
+      color: #fff;
+    }
+    .hero-ctas { display: grid; gap: 8px; }
+    .hero-ctas .hero-cta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 12px;
+      font-size: 19px;
+      text-align: left;
+    }
+    .hero-cta .arrow { font-family: "Inter", sans-serif; font-size: 16px; font-weight: 800; }
+    .hero-share-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: var(--lb-yellow);
+      font-size: 14px;
+      font-weight: 700;
+      text-underline-offset: 3px;
+      text-decoration: underline;
+    }
+    .hero-share-link:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+    #send-to-team { scroll-margin-top: 76px; }
+
+    .video-frame {
+      position: relative;
+      border: 2px solid var(--lb-yellow);
+      box-shadow: 6px 6px 0 rgba(255,229,0,0.25);
+      background: #000;
+    }
+    .video-tag {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 2;
+      padding: 4px 7px 3px;
+      background: var(--lb-yellow);
+      color: var(--lb-carbon);
+      font: 800 10px/1 "Inter", sans-serif;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+    .video-play {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: grid;
+      place-items: center;
+      width: 60px;
+      height: 60px;
+      padding: 0;
+      border: 2px solid var(--lb-carbon);
+      background: var(--lb-yellow);
+      color: var(--lb-carbon);
+      cursor: pointer;
+      box-shadow: 0 3px 18px #000a;
+    }
+    .video-play span {
+      width: 0;
+      height: 0;
+      border-block: 12px solid transparent;
+      border-left: 19px solid currentColor;
+      margin-left: 4px;
+    }
+    .video-play:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+    .video-cap {
+      margin-top: 8px;
+      font-size: 11px;
+      line-height: 1.3;
+      color: #c4c4c4;
+    }
+
+    @media (max-width: 374px) {
+      .hero-grid { grid-template-columns: minmax(0, 1fr) 170px; column-gap: 12px; }
+      .hero-line { font-size: 15px; }
+      .hero-ctas .hero-cta { font-size: 17px; padding: 11px 10px; }
+    }
+
+    @media (min-width: 860px) {
+      .hero { padding: 56px 24px 64px; }
+      .hero-grid {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+          "head  video"
+          "copy  video";
+        column-gap: 56px;
+        row-gap: 24px;
+        align-items: end;
+      }
+      .hero-copy { align-self: start; max-width: 480px; }
+      .hero-video { width: min(320px, calc(72vh * 9 / 16)); }
+      .hero-line { font-size: 20px; margin-bottom: 20px; }
+      .hero-ctas { grid-template-columns: auto auto; justify-content: start; gap: 12px; }
+      .hero-ctas .hero-cta { padding: 14px 20px; font-size: 22px; gap: 14px; }
+      .video-cap { font-size: 13px; }
+      .video-tag { font-size: 11px; padding: 6px 9px 5px; }
+    }
 
     /* DIRECTIONS */
-    .directions { padding-top: 20px; border-bottom: 4px solid var(--lb-yellow); }
+    .directions {
+      padding-top: 32px;
+      background: var(--lb-yellow);
+      color: var(--lb-carbon);
+      scroll-margin-top: 64px;
+    }
+    .directions .eyebrow { color: var(--lb-carbon); }
+    .directions-title {
+      font-size: clamp(52px, 15vw, 96px);
+      line-height: 0.88;
+      margin-bottom: 18px;
+      color: var(--lb-carbon);
+    }
+    .directions-title span {
+      color: var(--lb-yellow);
+      background: var(--lb-carbon);
+      padding: 0 0.12em;
+    }
     .steps {
       list-style: none;
       padding: 0;
-      margin: 0 0 16px;
+      margin: 0 0 12px;
       display: grid;
       gap: 8px;
     }
@@ -307,65 +662,121 @@ const GEAR_EXAMPLES = ["Pads", "Helmets", "Gloves", "Skates", "Cleats"];
       display: flex;
       align-items: center;
       gap: 14px;
-      background: #161616;
-      border-left: 4px solid var(--lb-yellow);
+      background: var(--lb-carbon);
       padding: 12px 14px;
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
     }
     .step-num {
-      flex: 0 0 44px;
-      height: 44px;
+      flex: 0 0 48px;
+      height: 48px;
       display: flex;
       align-items: center;
       justify-content: center;
       background: var(--lb-yellow);
       color: var(--lb-carbon);
       font-family: "Bebas Neue", sans-serif;
-      font-size: 30px;
+      font-size: 34px;
       line-height: 1;
     }
-    .step-title { font-size: 28px; color: var(--lb-yellow); }
-    .step-copy p { margin: 2px 0 0; font-size: 16px; line-height: 1.35; color: #fff; }
+    .step-title { font-size: 34px; color: var(--lb-yellow); }
+    .step-copy p { margin: 2px 0 0; font-size: 16px; line-height: 1.35; color: #fff; font-weight: 600; }
 
     .safety {
       background: #fff;
       color: var(--lb-carbon);
       padding: 14px 16px;
+      border: 3px solid var(--lb-carbon);
     }
-    .safety-title { font-size: 22px; margin-bottom: 6px; }
+    .safety-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 24px;
+      margin-bottom: 6px;
+    }
+    .safety-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      background: var(--lb-carbon);
+      color: var(--lb-yellow);
+      font-size: 20px;
+      line-height: 1;
+    }
     .safety ul {
       margin: 0;
       padding-left: 18px;
       font-size: 15px;
       line-height: 1.45;
-      font-weight: 500;
+      font-weight: 600;
     }
 
     @media (min-width: 760px) {
       section { padding: 48px 24px; }
+      .directions .wrap, .team .wrap { max-width: 1040px; }
       .steps { grid-template-columns: repeat(3, 1fr); gap: 12px; }
       .steps li { flex-direction: column; align-items: flex-start; padding: 20px; }
+      .step-title { font-size: 44px; }
+      .safety ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
     }
 
-    /* EXAMPLES */
-    .examples { background: var(--carbon-fiber-bg); color: var(--lb-carbon); }
-    .gear-list {
-      list-style: none;
-      padding: 0;
-      margin: 0 0 14px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .gear-list li {
+    /* SEND TO YOUR TEAM */
+    .team {
       background: var(--lb-carbon);
-      color: #fff;
-      padding: 8px 12px;
-      font-weight: 700;
-      font-size: 14px;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
+      border-top: 1px solid #222;
+      border-bottom: 4px solid var(--lb-yellow);
     }
-    .example-note { margin: 0; font-size: 16px; line-height: 1.5; }
+    .team-grid { display: grid; gap: 16px; align-items: center; }
+    .team-title {
+      font-family: "Bebas Neue", sans-serif;
+      font-weight: 400;
+      font-size: clamp(40px, 11vw, 64px);
+      line-height: 0.9;
+      margin: 0 0 8px;
+      color: #fff;
+    }
+    .team-sub { margin: 0; font-size: 16px; line-height: 1.4; color: #e5e5e5; }
+    .team-actions { display: grid; gap: 10px; min-width: 0; }
+    .share-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 60px;
+      padding: 14px 20px;
+      background: var(--lb-yellow);
+      color: var(--lb-carbon);
+      border: 0;
+      border-radius: 0;
+      font-family: "Bebas Neue", sans-serif;
+      font-size: 26px;
+      letter-spacing: 0.05em;
+      line-height: 1;
+      cursor: pointer;
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+    }
+    .share-btn:hover { background: #fff36b; }
+    .share-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+    .share-fallback { display: grid; gap: 6px; min-width: 0; }
+    .share-fallback-label { font-size: 14px; color: #e5e5e5; font-weight: 600; }
+    .share-url {
+      width: 100%;
+      min-width: 0;
+      padding: 12px;
+      font: 500 14px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: #161616;
+      color: #fff;
+      border: 2px solid #555;
+      border-radius: 0;
+    }
+    .share-url:focus-visible { outline: 3px solid var(--lb-yellow); outline-offset: 2px; }
+    .share-status { margin: 0; min-height: 1.3em; font-size: 15px; font-weight: 700; color: var(--lb-yellow); }
+    @media (min-width: 760px) {
+      .team-grid { grid-template-columns: 1fr minmax(0, 420px); gap: 40px; }
+    }
 
     /* CTAs — sharp */
     .cta-primary, .cta-secondary, .cta-dark {
@@ -389,7 +800,6 @@ const GEAR_EXAMPLES = ["Pads", "Helmets", "Gloves", "Skates", "Cleats"];
     }
     /* Light / yellow sections: black focus ring (white is invisible there). */
     .help a:focus-visible,
-    .examples a:focus-visible,
     .optin a:focus-visible,
     .optin-form button:focus-visible,
     .optin-form input:focus-visible {
