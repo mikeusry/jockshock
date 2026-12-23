@@ -17,6 +17,7 @@ import JockShockPDP from "../../components/JockShockPDP.svelte";
 import MuxVideo from "../../components/MuxVideo.astro";
 import ReviewsSection from "../../components/ReviewsSection.astro";
 import { VIDEOS } from "../../data/videos";
+import { ROUTINE_STEPS, SAFETY_INSTRUCTIONS } from "../../data/usage";
 import {
   EMPTY_AGGREGATE,
   JOCKSHOCK_AGGREGATE_FLOOR,
@@ -414,12 +415,10 @@ const productJsonLd = PRODUCT_LD ? [PRODUCT_LD] : [];
       {/* The routine — the load-bearing usage pattern */}
       <section class="routine">
         <div class="routine-inner">
-          <h2 class="routine-headline">The 60-second post-practice routine</h2>
+          <h2 class="routine-headline">The post-practice routine</h2>
           <p class="routine-subhead">
             JockShock works best when it's a routine — not a rescue mission.
-            Spray your gear after every practice and every game. The bottle
-            stays in your bag, the funk never sets in, and a single bottle
-            lasts most of a season.
+            Spray your gear after every practice and every game.
           </p>
           {/*
             Routine cut — earned-funk / maintenance framing. Same argument
@@ -436,28 +435,19 @@ const productJsonLd = PRODUCT_LD ? [PRODUCT_LD] : [];
             />
           </div>
           <ol class="routine-steps">
-            <li>
-              <span class="routine-num">1</span>
-              <div>
-                <h3>Spray</h3>
-                <p>Six inches off the gear. Hit the inside of pads, the inside of helmet, gloves, and the inside of the bag itself.</p>
-              </div>
-            </li>
-            <li>
-              <span class="routine-num">2</span>
-              <div>
-                <h3>Air</h3>
-                <p>Open the bag. Hang the gear if you can. Two minutes is enough.</p>
-              </div>
-            </li>
-            <li>
-              <span class="routine-num">3</span>
-              <div>
-                <h3>Done</h3>
-                <p>Pack it back in. The next time you open the bag, it doesn't smell like a dumpster.</p>
-              </div>
-            </li>
+            {ROUTINE_STEPS.map((step) => (
+              <li>
+                <span class="routine-num">{step.number}</span>
+                <div>
+                  <h3>{step.title}</h3>
+                  <p>{step.text}</p>
+                </div>
+              </li>
+            ))}
           </ol>
+          <p class="routine-safety">
+            <strong>Safety:</strong> {SAFETY_INSTRUCTIONS.join(" ")}
+          </p>
         </div>
       </section>
 
@@ -798,6 +788,13 @@ const productJsonLd = PRODUCT_LD ? [PRODUCT_LD] : [];
     color: var(--jockshock-muted);
     line-height: 1.6;
   }
+  .routine-safety {
+    margin-top: 32px;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: var(--jockshock-muted);
+  }
+  .routine-safety strong { color: #fff; }
 
   /* === Credential === */
   .credential {

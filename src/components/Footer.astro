@@ -1,5 +1,14 @@
 ---
 import Logo from "./Logo.astro";
+
+export interface Props {
+  /** Omit the Field Guide email signup (QR instruction pages). The Support
+   *  "Field Guide" link then points straight at the PDF. Default false. */
+  hideLeadMagnet?: boolean;
+}
+
+const { hideLeadMagnet = false } = Astro.props as Props;
+const FIELD_GUIDE_PDF = "/guides/jockshock-gear-smell-field-guide.pdf";
 const year = new Date().getFullYear();
 ---
 
@@ -12,6 +21,7 @@ const year = new Date().getFullYear();
       visitor gets the parents-flavored welcome automation, etc. The segment +
       automation live in Customer.io, triggered by `field_guide_requested`. */
   }
+  {!hideLeadMagnet && (
   <section
     id="field-guide"
     class="lead-magnet"
@@ -71,6 +81,7 @@ const year = new Date().getFullYear();
       </div>
     </div>
   </section>
+  )}
 
   <div class="footer-inner">
     <div class="footer-brand">
@@ -118,7 +129,11 @@ const year = new Date().getFullYear();
           <li><a href="tel:8006083755">800-608-3755</a></li>
           <li><a href="/teams/">Wholesale &amp; teams</a></li>
           <li><a href="/learn/">Learn</a></li>
-          <li><a href="#field-guide">Field Guide</a></li>
+          <li>
+            <a href={hideLeadMagnet ? FIELD_GUIDE_PDF : "#field-guide"}
+              >Field Guide</a
+            >
+          </li>
         </ul>
       </div>
       <div class="footer-col">

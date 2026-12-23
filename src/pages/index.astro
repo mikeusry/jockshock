@@ -20,6 +20,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import StepBadge from "../components/StepBadge.astro";
 import MuxVideo from "../components/MuxVideo.astro";
 import { VIDEOS } from "../data/videos";
+import { ROUTINE_STEPS, SAFETY_INSTRUCTIONS } from "../data/usage";
 
 const title = "JockShock — Pro-Grade Equipment Deodorizer for Serious Athletes";
 const description =
@@ -220,9 +221,9 @@ const FAQ_LD = {
         Spray after every practice. The funk never sets in.
       </h2>
       <p class="section-sub">
-        JockShock works best as a routine — not a rescue mission. 60 seconds
-        after practice keeps your gear, your bag, and your car from turning
-        into a hockey-bag horror show.
+        JockShock works best as a routine — not a rescue mission. A habit
+        after every practice keeps your gear, your bag, and your car from
+        turning into a hockey-bag horror show.
       </p>
       <ol class="steps">
         <li>
@@ -234,8 +235,8 @@ const FAQ_LD = {
             />
           </div>
           <StepBadge number="1" tone="yellow" size={56} class="step-badge" />
-          <h3>Spray</h3>
-          <p>Inside the pads. Inside the helmet. Inside the bag.</p>
+          <h3>{ROUTINE_STEPS[0].title}</h3>
+          <p>{ROUTINE_STEPS[0].text}</p>
         </li>
         <li>
           <div class="step-icon">
@@ -251,8 +252,8 @@ const FAQ_LD = {
             </svg>
           </div>
           <StepBadge number="2" tone="yellow" size={56} class="step-badge" />
-          <h3>Air</h3>
-          <p>Two minutes. Hang it if you can.</p>
+          <h3>{ROUTINE_STEPS[1].title}</h3>
+          <p>{ROUTINE_STEPS[1].text}</p>
         </li>
         <li>
           <div class="step-icon">
@@ -263,10 +264,13 @@ const FAQ_LD = {
             </svg>
           </div>
           <StepBadge number="3" tone="yellow" size={56} class="step-badge" />
-          <h3>Done</h3>
-          <p>Tomorrow's practice doesn't smell like yesterday's.</p>
+          <h3>{ROUTINE_STEPS[2].title}</h3>
+          <p>{ROUTINE_STEPS[2].text}</p>
         </li>
       </ol>
+      <p class="routine-safety">
+        <strong>Safety:</strong> {SAFETY_INSTRUCTIONS.join(" ")}
+      </p>
     </div>
   </section>
 
@@ -770,6 +774,13 @@ const FAQ_LD = {
   .steps :global(.step-badge) {
     margin: 0 auto 16px;
   }
+  .routine-safety {
+    margin: 24px 0 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--graphite);
+  }
+  .routine-safety strong { color: var(--ink); }
 
   /* TIERS — dark buy zone */
   .tiers-inner { text-align: center; }
