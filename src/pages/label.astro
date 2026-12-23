@@ -1,197 +1,447 @@
 ---
 /**
- * /label — bottle QR landing page.
+ * /label — JockShock QR instruction page.
  *
- * The QR printed on the 32oz bottle resolves here:
- *   /label?utm_source=label&utm_medium=qr&utm_campaign=jockshock-label&utm_content=product-label
+ * Entry points (all preserved):
+ *   32oz bottle label:
+ *     /label?utm_source=label&utm_medium=qr&utm_campaign=jockshock-label&utm_content=product-label
+ *   6oz sleeve: /6oz (302) →
+ *     /label?utm_source=label&utm_medium=qr&utm_campaign=jockshock-label&utm_content=6oz-sleeve
+ *   Campaign instruction card (generic — no bottle size assumed):
+ *     /label?utm_source=updn&utm_medium=qr&utm_campaign=camp-2026&utm_content=instruction-card
+ *   Bare printed fallback URL: /label (generic, no size assumed)
  *
- * The 6oz sleeve uses /6oz, which redirects here with utm_content=6oz-sleeve.
+ * Context resolution lives in getQrContext (src/data/usage.ts); camp wins.
  *
- * Audience: someone holding the bottle. They already bought it. Three jobs,
- * in priority order:
- *   1. How to use it (they just got it, want quick directions)
- *   2. Reorder (repeat purchase — drives LTV, not first conversion)
- *   3. Email capture (gear-care drops + restock reminders via Customer.io)
+ * Athlete-first order:
+ *   1. Hero — hook + the captioned 32s VIDEOS.routine cut (a "why" story, not
+ *      a how-to demo). Compact split on phones so the video is on screen.
+ *   2. SPRAY. SHOCK. PLAY. — the three canonical steps + all four safety
+ *      lines, server rendered, linked from the hero.
+ *   3. GearCheck — pick your sport, tap gear as you mist it (no-JS: every
+ *      sport rendered stacked).
+ *   4. Send to your team — navigator.share → clipboard → visible link.
+ *   5. Bottle/reorder + adult opt-in (32oz/6oz) or parent/coach links
+ *      (camp/generic), then FAQ.
  *
- * Mobile-first. Most scans will be on a phone, in a locker room or trunk.
- * Keep it short. No marketing fluff — they already converted.
+ * Camp + generic (bare) contexts: instruction-only — no size, no email
+ * forms, no advertising tags (BaseLayout skipAdScripts), and only
+ * adult-framed parent/coach links after the instructions. The footer Field
+ * Guide signup is hidden on every /label variant. The point.dog pixel
+ * page-view (UTMs, sub_brand=jockshock) and attribution capture still run
+ * on every context.
  *
- * UTM/pixel: BaseLayout's point.dog pixel auto-stamps sub_brand=jockshock and
- * captures UTMs on the page-view event, so we don't fire a custom event here.
- * Label-scan attribution is the (utm_source=label, utm_medium=qr) tuple.
+ * Customer.io: 32oz/6oz label signups reuse /api/lead-magnet with
+ * source=jockshock-bottle-label-qr (or -6oz for the sleeve). Unchanged.
  *
- * Customer.io: reuses /api/lead-magnet with source=jockshock-bottle-label-qr,
- * which lands on the `jockshock_lead_source` attribute so scanners can be
- * segmented apart from footer signups. Same `field_guide_requested` trigger —
- * a scanner who wants the guide gets the same 3-email nurture.
+ * Claims: directions + safety only. No microbial/medical efficacy, no fixed
+ * dry time, no bottle-lifetime promises.
  */
 import BaseLayout from "../layouts/BaseLayout.astro";
-import StepBadge from "../components/StepBadge.astro";
+import MuxVideo from "../components/MuxVideo.astro";
+import GearCheck from "../components/GearCheck.astro";
+import {
+  ROUTINE_STEPS,
+  SAFETY_INSTRUCTIONS,
+  getQrContext,
+  getTeamShareUrl,
+} from "../data/usage";
+import { VIDEOS } from "../data/videos";
 
-const isSixOz = Astro.url.searchParams.get("utm_content") === "6oz-sleeve";
+const qrContext = getQrContext(Astro.url.searchParams);
+const isSixOz = qrContext === "6oz";
+const isCamp = qrContext === "camp";
+// Camp card and bare /label: instruction-only, no size, no ads, no forms.
+const isInstructionOnly = qrContext === "camp" || qrContext === "generic";
+const optinSource = isSixOz
+  ? "jockshock-bottle-label-qr-6oz"
+  : "jockshock-bottle-label-qr";
 
-const title = "Welcome to JockShock — How to Use Your Bottle";
+const title = "How to Use JockShock — Spray. Shock. Play.";
 const description =
-  "You scanned the bottle. Here's the three-step routine, plus reorder and gear-care tips. Powered by ZeroPoint Technology.";
+  "JockShock directions: Spray, Shock, Play — plus safety instructions and a sport-by-sport gear checklist. Powered by ZeroPoint Technology.";
 
-const HERO_BOTTLE =
-  "https://res.cloudinary.com/southland-organics/image/upload/c_fit,w_560,q_auto,f_auto,dpr_auto/JockShock/jockshock-32oz-single-2026.png";
+const BOTTLE_32 =
+  "https://res.cloudinary.com/southland-organics/image/upload/c_fit,w_360,q_auto,f_auto,dpr_auto/JockShock/jockshock-32oz-single-2026.png";
+const BOTTLE_6 = "/images/jockshock-6oz-v4.webp";
+
+const eyebrow = isInstructionOnly
+  ? "Gear-care directions"
+  : isSixOz
+    ? "6 oz bottle directions"
+    : "32 oz bottle directions";
+
+// Hero video: the live, captioned 32s portrait "routine" cut. It's a story
+// about why gear care matters — NOT a physical how-to demo. Native controls,
+// captions on (default track), no autoplay, no sound until the athlete taps.
+const routine = VIDEOS.routine;
+const heroBackdrop = `https://image.mux.com/${routine.playbackId}/thumbnail.webp?time=${routine.posterTime}`;
+
+// Team share — full public URL, no personal data, no network calls.
+// Camp shares stay in the camp context; everything else lands on the generic
+// (instruction-only) context via utm_campaign=jockshock-gear-care.
+const shareUrl = getTeamShareUrl(qrContext);
+const shareTitle = "JockShock gear check — Spray. Shock. Play.";
+const shareText = isCamp
+  ? "Practice is over. Gear check: Spray. Shock. Play. Pick your sport and run the checklist."
+  : "Gear that earns the reps earns the maintenance. Spray. Shock. Play. Pick your sport and run the checklist.";
 ---
 
-<BaseLayout title={title} description={description}>
-  <main class="js-label">
-    {/* HERO — confirm they're in the right place */}
-    <section class="hero">
-      <div class="hero-inner">
-        <p class="eyebrow">{isSixOz ? "You scanned the 6 oz bottle." : "You scanned the bottle."}</p>
-        <h1>You're in the right place.</h1>
-        <p class="sub">
-          Quick directions, reorder, and gear-care drops — all below.
-          Powered by ZeroPoint Technology.
-        </p>
-        {!isSixOz && <img class="hero-bottle" src={HERO_BOTTLE} alt="JockShock 32oz" />}
+<BaseLayout
+  title={title}
+  description={description}
+  skipAdScripts={isInstructionOnly}
+  hideAnnouncement={true}
+  hideFooterLeadMagnet={true}
+>
+  <div class="js-label">
+    {/* HERO — athlete hook + the routine video, visible on a phone without scrolling */}
+    <section class="hero" aria-labelledby="hero-title" style={`--hero-bg: url("${heroBackdrop}")`}>
+      <div class="hero-grid">
+        <div class="hero-head">
+          <p class="eyebrow">{eyebrow}</p>
+          <h1 id="hero-title" class="hero-title">
+            <span>Your reps.</span>
+            <span>Your gear.</span>
+            <span class="hl">Your routine.</span>
+          </h1>
+        </div>
+
+        <div class="hero-copy">
+          <p class="hero-line">
+            Practice is over. Take care of the gear that took care of you.
+          </p>
+          <div class="hero-ctas">
+            <a href="#directions" class="cta-primary hero-cta">
+              Spray. Shock. Play.<span class="arrow" aria-hidden="true">↓</span>
+            </a>
+            <a href="#gear-check" class="cta-secondary hero-cta">
+              Pick your sport<span class="arrow" aria-hidden="true">↓</span>
+            </a>
+            <a href="#send-to-team" class="hero-share-link">Send to your team</a>
+          </div>
+        </div>
+
+        <figure class="hero-video">
+          <div class="video-frame">
+            <span class="video-tag" aria-hidden="true">Watch · 0:{routine.durationSeconds}</span>
+            <MuxVideo
+              playbackId={routine.playbackId}
+              trackId={routine.trackId}
+              title={routine.title}
+              posterTime={routine.posterTime}
+              aspect={routine.aspect}
+            />
+            <button type="button" class="video-play" id="routine-play" aria-label="Play the 32-second JockShock video" hidden>
+              <span aria-hidden="true"></span>
+            </button>
+          </div>
+          <figcaption class="video-cap">
+            Gear that earns the reps earns the maintenance. English captions available.
+          </figcaption>
+        </figure>
       </div>
     </section>
 
-    {/* HOW TO USE — the #1 reason someone scans */}
-    <section class="routine">
-      <div class="routine-inner">
-        <p class="eyebrow">After every use</p>
-        <h2>Spray. Shock. Play.</h2>
-        <p class="sub">
-          Make it a habit after every practice or game.
-        </p>
+    {/* DIRECTIONS — canonical three steps + safety, server rendered */}
+    <section class="directions" id="directions" aria-labelledby="directions-title">
+      <div class="wrap">
+        <p class="eyebrow">How to use JockShock</p>
+        <h2 id="directions-title" class="directions-title">
+          Spray. <span>Shock.</span> Play.
+        </h2>
+
         <ol class="steps">
-          <li>
-            <StepBadge number="1" tone="yellow" size={56} class="step-badge" />
-            <h3>Spray</h3>
-            <p>Hold 6–8 inches from gear.</p>
-          </li>
-          <li>
-            <StepBadge number="2" tone="yellow" size={56} class="step-badge" />
-            <h3>Shock</h3>
-            <p>Mist evenly after every use.</p>
-          </li>
-          <li>
-            <StepBadge number="3" tone="yellow" size={56} class="step-badge" />
-            <h3>Play</h3>
-            <p>Let gear dry before use.</p>
-          </li>
+          {ROUTINE_STEPS.map((step) => (
+            <li>
+              <span class="step-num" aria-hidden="true">{step.number}</span>
+              <div class="step-copy">
+                <h3 class="step-title">
+                  <span class="visually-hidden">Step {step.number}: </span>{step.title}
+                </h3>
+                <p>{step.text}</p>
+              </div>
+            </li>
+          ))}
         </ol>
-        <p class="routine-note">
-          Mist the inside of pads, helmets, gloves, skates and cleats.
-          Let gear dry before use.
-        </p>
+
+        <div class="safety" role="note" aria-labelledby="safety-title">
+          <h3 id="safety-title" class="safety-title">
+            <span class="safety-icon" aria-hidden="true">!</span>Safety
+          </h3>
+          <ul>
+            {SAFETY_INSTRUCTIONS.map((line) => <li>{line}</li>)}
+          </ul>
+        </div>
       </div>
     </section>
 
-    {/* REORDER */}
-    <section class="reorder">
-      <div class="reorder-inner">
-        <p class="eyebrow">Running low?</p>
-        <h2>Get your next bottle.</h2>
-        <p class="sub">
-          {isSixOz ? "Keep your 6 oz bottle in your gear bag. Stock up with the 32 oz bottle or multipacks for home and team use." : "Reorder before you run out — gear funk is easier to prevent than to undo."}
-        </p>
-        <a href="/products/jockshock/" class="cta-primary">Reorder JockShock</a>
-        <a href="/" class="cta-secondary">See packs &amp; pricing</a>
+    {/* WHAT'S IN YOUR BAG — sport picker + tap-as-you-mist checklist */}
+    <GearCheck defaultSport="lacrosse" />
+
+    {/* SEND TO YOUR TEAM — native share → clipboard → visible link */}
+    <section class="team" id="send-to-team" aria-labelledby="team-title">
+      <div class="wrap team-grid">
+        <div>
+          <h2 id="team-title" class="team-title">Send to your team</h2>
+          <p class="team-sub">
+            {isCamp
+              ? "Get the whole roster on the same post-practice routine."
+              : "One link. Same routine for the whole locker room."}
+          </p>
+        </div>
+        <div class="team-actions">
+          <button
+            type="button"
+            class="share-btn"
+            id="team-share"
+            data-share-url={shareUrl}
+            data-share-title={shareTitle}
+            data-share-text={shareText}
+            hidden
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+              <path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" />
+            </svg>
+            Send to your team
+          </button>
+          <div class="share-fallback" id="team-share-fallback">
+            <label for="team-share-url" class="share-fallback-label">Copy this link for your team:</label>
+            <input
+              id="team-share-url"
+              class="share-url"
+              type="text"
+              readonly
+              value={shareUrl}
+              spellcheck="false"
+            />
+          </div>
+          <p class="share-status" id="team-share-status" role="status" aria-live="polite"></p>
+        </div>
       </div>
     </section>
 
-    {/* EMAIL CAPTURE — Customer.io */}
-    <section class="optin">
-      <div class="optin-inner">
-        <p class="eyebrow">Want gear-care drops?</p>
-        <h2>One short email a month. No spam.</h2>
-        <p class="sub">
-          Restock reminders, gear-care tips, and first-dibs on new sizes and
-          team programs. Unsubscribe in one click.
-        </p>
-        <form id="label-optin" class="optin-form" novalidate>
-          <label class="visually-hidden" for="label-email">Email address</label>
-          <input
-            type="email"
-            id="label-email"
-            name="email"
-            required
-            autocomplete="email"
-            inputmode="email"
-            placeholder="you@email.com"
-          />
-          {/* honeypot */}
-          <input
-            type="text"
-            name="company_website"
-            class="visually-hidden"
-            tabindex="-1"
-            autocomplete="off"
-            aria-hidden="true"
-          />
-          <button type="submit">Sign me up</button>
-          <p class="optin-status" role="status" aria-live="polite"></p>
-        </form>
-      </div>
-    </section>
+    {/* BOTTLE + REORDER — 32oz/6oz label contexts only (camp + bare assume no size) */}
+    {!isInstructionOnly && (
+      <section class="reorder" aria-labelledby="reorder-title">
+        <div class="wrap reorder-grid">
+          <figure class="bottle">
+            {isSixOz ? (
+              <img
+                src={BOTTLE_6}
+                alt="JockShock 6 oz bottle, front view (preview image)"
+                width="360"
+                height="480"
+                loading="lazy"
+                decoding="async"
+              />
+            ) : (
+              <img
+                src={BOTTLE_32}
+                alt="JockShock 32 oz bottle"
+                width="360"
+                height="480"
+                loading="lazy"
+                decoding="async"
+              />
+            )}
+            <figcaption>
+              {isSixOz ? "6 oz bottle — preview image" : "JockShock 32 oz bottle"}
+            </figcaption>
+          </figure>
+          <div class="reorder-copy">
+            <h2 id="reorder-title" class="section-title">Running low?</h2>
+            <p>
+              {isSixOz
+                ? "Keep your 6 oz bottle in your gear bag. Restock with the 32 oz bottle or multipacks for home and team use."
+                : "Reorder the 32 oz bottle or a multipack for home and team use."}
+            </p>
+            <a href="/products/jockshock/" class="cta-primary">Shop the 32 oz bottle</a>
+          </div>
+        </div>
+      </section>
+    )}
+
+    {/* CAMP + BARE — adult parent/coach links only, after the instructions */}
+    {isInstructionOnly && (
+      <section class="adults" aria-labelledby="adults-title">
+        <div class="wrap">
+          <h2 id="adults-title" class="section-title">For parents &amp; coaches</h2>
+          <p class="adults-sub">Gear-care info for adults.</p>
+          <div class="adult-links">
+            <a href="/parents/" class="cta-primary">For parents</a>
+            <a href="/teams/" class="cta-secondary">For coaches &amp; teams</a>
+          </div>
+        </div>
+      </section>
+    )}
+
+    {/* EMAIL CAPTURE — 32oz/6oz label contexts only, adult framed. Customer.io. */}
+    {!isInstructionOnly && (
+      <section class="optin" aria-labelledby="optin-title">
+        <div class="wrap">
+          <h2 id="optin-title" class="section-title">Gear-care emails for adults</h2>
+          <p class="optin-sub">
+            For parents, coaches and athletes 18+. Restock reminders and
+            gear-care tips, about once a month. Unsubscribe in one click.
+          </p>
+          <form id="label-optin" class="optin-form" novalidate>
+            <label class="visually-hidden" for="label-email">Email address</label>
+            <input
+              type="email"
+              id="label-email"
+              name="email"
+              required
+              autocomplete="email"
+              inputmode="email"
+              placeholder="you@email.com"
+            />
+            {/* honeypot */}
+            <input
+              type="text"
+              name="company_website"
+              class="visually-hidden"
+              tabindex="-1"
+              autocomplete="off"
+              aria-hidden="true"
+            />
+            <button type="submit">Sign me up</button>
+            <p class="optin-status" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </section>
+    )}
 
     {/* HELP */}
     <section class="help">
-      <div class="help-inner">
-        <h2>Questions about your bottle?</h2>
-        <p>
-          Common ones — what gear to spray, how to use it, what's in it — are
-          answered on the homepage FAQ.
-        </p>
-        <a href="/#faq" class="cta-secondary">See the FAQ</a>
+      <div class="wrap">
+        <h2 class="section-title">Questions?</h2>
+        <p>Common ones are answered in the FAQ.</p>
+        <a href="/#faq" class="cta-dark">See the FAQ</a>
       </div>
     </section>
-  </main>
+  </div>
 
-  <script is:inline>
-    (function () {
-      const form = document.getElementById("label-optin");
-      if (!form) return;
-      const status = form.querySelector(".optin-status");
-
-      form.addEventListener("submit", async function (e) {
-        e.preventDefault();
-        const fd = new FormData(form);
-        const email = String(fd.get("email") || "").trim();
-        const honey = String(fd.get("company_website") || "").trim();
-        if (!email) {
-          status.textContent = "Enter an email.";
-          return;
-        }
-        status.textContent = "Signing you up…";
+  <script>
+    const playButton = document.getElementById("routine-play") as HTMLButtonElement | null;
+    const routineVideo = document.querySelector<HTMLVideoElement>(".hero-video video");
+    if (playButton && routineVideo) {
+      playButton.hidden = false;
+      playButton.addEventListener("click", async () => {
         try {
-          const res = await fetch("/api/lead-magnet", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              email: email,
-              company_website: honey,
-              source: new URLSearchParams(location.search).get("utm_content") === "6oz-sleeve"
-                ? "jockshock-bottle-label-qr-6oz"
-                : "jockshock-bottle-label-qr",
-              persona: "aaron",
-            }),
-          });
-          if (res.ok) {
-            status.textContent = "You're in. Check your inbox.";
-            form.querySelector("input[type=email]").value = "";
-          } else {
-            status.textContent = "Something went wrong. Try again in a minute.";
-          }
-        } catch (_err) {
-          status.textContent = "Network error. Try again in a minute.";
+          await routineVideo.play();
+          routineVideo.focus();
+        } catch {
+          routineVideo.focus();
         }
       });
-    })();
+      routineVideo.addEventListener("playing", () => { playButton.hidden = true; });
+      routineVideo.addEventListener("pause", () => { playButton.hidden = false; });
+      routineVideo.addEventListener("ended", () => { playButton.hidden = false; });
+    }
+
+    // Team share. Progressive: without JS the readable link stays visible.
+    // No network, no personal data — just the public URL + short text.
+    const btn = document.getElementById("team-share") as HTMLButtonElement | null;
+    const fallback = document.getElementById("team-share-fallback");
+    const input = document.getElementById("team-share-url") as HTMLInputElement | null;
+    const statusEl = document.getElementById("team-share-status");
+    if (btn && fallback && input && statusEl) {
+      const url = btn.dataset.shareUrl || input.value;
+      const title = btn.dataset.shareTitle || "";
+      const text = btn.dataset.shareText || "";
+      const say = (msg: string) => {
+        statusEl.textContent = "";
+        window.setTimeout(() => (statusEl.textContent = msg), 40);
+      };
+      const showLink = () => {
+        fallback.hidden = false;
+        input.focus();
+        input.select();
+        say("Copy the link above and send it to your team.");
+      };
+      const copy = async () => {
+        try {
+          if (!navigator.clipboard?.writeText) throw new Error("no clipboard");
+          await navigator.clipboard.writeText(url);
+          say("Link copied. Paste it in your team chat.");
+        } catch {
+          showLink();
+        }
+      };
+
+      btn.hidden = false;
+      fallback.hidden = true;
+
+      btn.addEventListener("click", async () => {
+        const data = { title, text, url };
+        if (typeof navigator.share === "function" && (!navigator.canShare || navigator.canShare(data))) {
+          try {
+            await navigator.share(data);
+            say("Shared.");
+          } catch (err) {
+            // User closed the share sheet — not an error, say nothing.
+            if (err instanceof DOMException && err.name === "AbortError") return;
+            await copy();
+          }
+          return;
+        }
+        await copy();
+      });
+    }
   </script>
 
+  {!isInstructionOnly && (
+    <script is:inline define:vars={{ optinSource }}>
+      (function () {
+        const form = document.getElementById("label-optin");
+        if (!form) return;
+        const status = form.querySelector(".optin-status");
+
+        form.addEventListener("submit", async function (e) {
+          e.preventDefault();
+          const fd = new FormData(form);
+          const email = String(fd.get("email") || "").trim();
+          const honey = String(fd.get("company_website") || "").trim();
+          if (!email) {
+            status.textContent = "Enter an email.";
+            return;
+          }
+          status.textContent = "Signing you up…";
+          try {
+            const res = await fetch("/api/lead-magnet", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                email: email,
+                company_website: honey,
+                source: optinSource,
+                persona: "aaron",
+              }),
+            });
+            if (res.ok) {
+              status.textContent = "You're in. Check your inbox.";
+              form.querySelector("input[type=email]").value = "";
+            } else {
+              status.textContent = "Something went wrong. Try again in a minute.";
+            }
+          } catch (_err) {
+            status.textContent = "Network error. Try again in a minute.";
+          }
+        });
+      })();
+    </script>
+  )}
+
   <style>
-    /* Light/dark rhythm matches the rest of the site:
-       hero (dark) → routine (light) → reorder (dark) → optin (light) → help (yellow). */
-    .js-label { display: block; }
+    .js-label {
+      --lb-carbon: var(--carbon-black, #0a0a0a);
+      --lb-yellow: var(--electric-yellow, #FFE500);
+      display: block;
+      background: var(--lb-carbon);
+      color: #fafafa;
+      font-family: "Inter", sans-serif;
+    }
     .visually-hidden {
       position: absolute !important;
       width: 1px; height: 1px;
@@ -199,152 +449,417 @@ const HERO_BOTTLE =
       overflow: hidden; clip: rect(0,0,0,0);
       white-space: nowrap; border: 0;
     }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    section { padding: 32px 20px; }
 
-    section { padding: 56px 20px; }
-    .hero-inner, .routine-inner, .reorder-inner, .optin-inner, .help-inner {
-      max-width: 720px;
-      margin: 0 auto;
-      text-align: center;
-    }
     .eyebrow {
-      font-family: "Bebas Neue", sans-serif;
-      letter-spacing: 0.18em;
-      color: var(--athletic-safety-yellow);
-      font-size: 14px;
-      margin: 0 0 12px;
+      font-family: "Inter", sans-serif;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.16em;
       text-transform: uppercase;
+      color: var(--lb-yellow);
+      margin: 0 0 6px;
     }
-    h1, h2 {
+    h1, .directions-title, .section-title, .step-title, .safety-title {
       font-family: "Bebas Neue", sans-serif;
-      letter-spacing: 0.02em;
-      line-height: 1.05;
-      margin: 0 0 16px;
+      font-weight: 400;
+      letter-spacing: 0.03em;
+      line-height: 1;
+      margin: 0;
     }
-    h1 { font-size: clamp(40px, 8vw, 64px); }
-    h2 { font-size: clamp(32px, 6vw, 48px); }
-    .sub { font-size: 17px; line-height: 1.5; margin: 0 0 24px; opacity: 0.92; }
+    .section-title { font-size: clamp(28px, 6vw, 40px); margin-bottom: 12px; }
+    [hidden] { display: none !important; }
 
-    /* HERO — dark */
+    /* HERO — compact split on phones: headline full width, then copy | video */
     .hero {
-      background: var(--tactical-black, #0d0d0d);
-      color: var(--performance-white, #fafafa);
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      padding: 18px 16px 22px;
+      background: var(--lb-carbon);
     }
-    .hero-bottle {
-      max-width: 240px;
-      width: 60%;
-      height: auto;
-      margin: 12px auto 0;
-      display: block;
+    .hero::before {
+      /* Actual video poster, pushed way back — texture, not content. */
+      content: "";
+      position: absolute;
+      inset: -20px;
+      z-index: -2;
+      background: var(--hero-bg) center 30% / cover no-repeat;
+      filter: grayscale(1) contrast(1.15) blur(6px);
+      opacity: 0.22;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background:
+        linear-gradient(180deg, rgba(10,10,10,0.35) 0%, rgba(10,10,10,0.92) 70%, #0a0a0a 100%),
+        linear-gradient(105deg, transparent 62%, rgba(255,229,0,0.12) 62%, rgba(255,229,0,0.12) 64%, transparent 64%);
+    }
+    .hero-grid {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 172px;
+      grid-template-areas:
+        "head  head"
+        "copy  video";
+      column-gap: 14px;
+      row-gap: 12px;
+      align-items: start;
+    }
+    .hero-head { grid-area: head; }
+    .hero-copy { grid-area: copy; align-self: center; }
+    .hero-video { grid-area: video; margin: 0; }
+
+    .hero-title {
+      font-size: clamp(46px, 14.5vw, 104px);
+      line-height: 0.86;
+      letter-spacing: 0.005em;
+      color: #fff;
+      text-transform: uppercase;
+      margin: 0;
+    }
+    .hero-title span { display: block; }
+    .hero-title .hl { color: var(--lb-yellow); }
+
+    .hero-line {
+      margin: 0 0 14px;
+      font-size: 16px;
+      line-height: 1.35;
+      font-weight: 700;
+      color: #fff;
+    }
+    .hero-ctas { display: grid; gap: 8px; }
+    .hero-ctas .hero-cta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 12px;
+      font-size: 19px;
+      text-align: left;
+    }
+    .hero-cta .arrow { font-family: "Inter", sans-serif; font-size: 16px; font-weight: 800; }
+    .hero-share-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: var(--lb-yellow);
+      font-size: 14px;
+      font-weight: 700;
+      text-underline-offset: 3px;
+      text-decoration: underline;
+    }
+    .hero-share-link:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+    #send-to-team { scroll-margin-top: 76px; }
+
+    .video-frame {
+      position: relative;
+      border: 2px solid var(--lb-yellow);
+      box-shadow: 6px 6px 0 rgba(255,229,0,0.25);
+      background: #000;
+    }
+    .video-tag {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 2;
+      padding: 4px 7px 3px;
+      background: var(--lb-yellow);
+      color: var(--lb-carbon);
+      font: 800 10px/1 "Inter", sans-serif;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+    .video-play {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: grid;
+      place-items: center;
+      width: 60px;
+      height: 60px;
+      padding: 0;
+      border: 2px solid var(--lb-carbon);
+      background: var(--lb-yellow);
+      color: var(--lb-carbon);
+      cursor: pointer;
+      box-shadow: 0 3px 18px #000a;
+    }
+    .video-play span {
+      width: 0;
+      height: 0;
+      border-block: 12px solid transparent;
+      border-left: 19px solid currentColor;
+      margin-left: 4px;
+    }
+    .video-play:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+    .video-cap {
+      margin-top: 8px;
+      font-size: 11px;
+      line-height: 1.3;
+      color: #c4c4c4;
     }
 
-    /* ROUTINE — light */
-    .routine { background: #f6f6f4; color: #0d0d0d; }
-    .routine .eyebrow { color: #0d0d0d; }
+    @media (max-width: 374px) {
+      .hero-grid { grid-template-columns: minmax(0, 1fr) 170px; column-gap: 12px; }
+      .hero-line { font-size: 15px; }
+      .hero-ctas .hero-cta { font-size: 17px; padding: 11px 10px; }
+    }
+
+    @media (min-width: 860px) {
+      .hero { padding: 56px 24px 64px; }
+      .hero-grid {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+          "head  video"
+          "copy  video";
+        column-gap: 56px;
+        row-gap: 24px;
+        align-items: end;
+      }
+      .hero-copy { align-self: start; max-width: 480px; }
+      .hero-video { width: min(320px, calc(72vh * 9 / 16)); }
+      .hero-line { font-size: 20px; margin-bottom: 20px; }
+      .hero-ctas { grid-template-columns: auto auto; justify-content: start; gap: 12px; }
+      .hero-ctas .hero-cta { padding: 14px 20px; font-size: 22px; gap: 14px; }
+      .video-cap { font-size: 13px; }
+      .video-tag { font-size: 11px; padding: 6px 9px 5px; }
+    }
+
+    /* DIRECTIONS */
+    .directions {
+      padding-top: 32px;
+      background: var(--lb-yellow);
+      color: var(--lb-carbon);
+      scroll-margin-top: 64px;
+    }
+    .directions .eyebrow { color: var(--lb-carbon); }
+    .directions-title {
+      font-size: clamp(52px, 15vw, 96px);
+      line-height: 0.88;
+      margin-bottom: 18px;
+      color: var(--lb-carbon);
+    }
+    .directions-title span {
+      color: var(--lb-yellow);
+      background: var(--lb-carbon);
+      padding: 0 0.12em;
+    }
     .steps {
       list-style: none;
       padding: 0;
-      margin: 24px 0 16px;
+      margin: 0 0 12px;
       display: grid;
-      gap: 24px;
-      grid-template-columns: 1fr;
-    }
-    @media (min-width: 720px) {
-      .steps { grid-template-columns: repeat(3, 1fr); }
+      gap: 8px;
     }
     .steps li {
-      background: #fff;
-      border-radius: 10px;
-      padding: 28px 20px;
-      box-shadow: 0 1px 0 rgba(0,0,0,0.06);
-      text-align: center;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--lb-carbon);
+      padding: 12px 14px;
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
     }
-    .steps h3 {
+    .step-num {
+      flex: 0 0 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--lb-yellow);
+      color: var(--lb-carbon);
       font-family: "Bebas Neue", sans-serif;
-      font-size: 24px;
-      margin: 12px 0 6px;
-      letter-spacing: 0.04em;
+      font-size: 34px;
+      line-height: 1;
     }
-    .steps p { margin: 0; font-size: 15px; line-height: 1.5; }
-    .step-badge { margin: 0 auto 4px; display: block; }
-    .routine-note {
-      font-size: 14px;
-      opacity: 0.75;
-      margin-top: 16px;
+    .step-title { font-size: 34px; color: var(--lb-yellow); }
+    .step-copy p { margin: 2px 0 0; font-size: 16px; line-height: 1.35; color: #fff; font-weight: 600; }
+
+    .safety {
+      background: #fff;
+      color: var(--lb-carbon);
+      padding: 14px 16px;
+      border: 3px solid var(--lb-carbon);
+    }
+    .safety-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 24px;
+      margin-bottom: 6px;
+    }
+    .safety-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      background: var(--lb-carbon);
+      color: var(--lb-yellow);
+      font-size: 20px;
+      line-height: 1;
+    }
+    .safety ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 15px;
+      line-height: 1.45;
+      font-weight: 600;
     }
 
-    /* REORDER — dark */
-    .reorder {
-      background: var(--tactical-black, #0d0d0d);
-      color: var(--performance-white, #fafafa);
+    @media (min-width: 760px) {
+      section { padding: 48px 24px; }
+      .directions .wrap, .team .wrap { max-width: 1040px; }
+      .steps { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+      .steps li { flex-direction: column; align-items: flex-start; padding: 20px; }
+      .step-title { font-size: 44px; }
+      .safety ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
     }
-    .cta-primary, .cta-secondary {
-      display: inline-block;
-      padding: 14px 24px;
+
+    /* SEND TO YOUR TEAM */
+    .team {
+      background: var(--lb-carbon);
+      border-top: 1px solid #222;
+      border-bottom: 4px solid var(--lb-yellow);
+    }
+    .team-grid { display: grid; gap: 16px; align-items: center; }
+    .team-title {
       font-family: "Bebas Neue", sans-serif;
-      font-size: 18px;
+      font-weight: 400;
+      font-size: clamp(40px, 11vw, 64px);
+      line-height: 0.9;
+      margin: 0 0 8px;
+      color: #fff;
+    }
+    .team-sub { margin: 0; font-size: 16px; line-height: 1.4; color: #e5e5e5; }
+    .team-actions { display: grid; gap: 10px; min-width: 0; }
+    .share-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 60px;
+      padding: 14px 20px;
+      background: var(--lb-yellow);
+      color: var(--lb-carbon);
+      border: 0;
+      border-radius: 0;
+      font-family: "Bebas Neue", sans-serif;
+      font-size: 26px;
+      letter-spacing: 0.05em;
+      line-height: 1;
+      cursor: pointer;
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+    }
+    .share-btn:hover { background: #fff36b; }
+    .share-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+    .share-fallback { display: grid; gap: 6px; min-width: 0; }
+    .share-fallback-label { font-size: 14px; color: #e5e5e5; font-weight: 600; }
+    .share-url {
+      width: 100%;
+      min-width: 0;
+      padding: 12px;
+      font: 500 14px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: #161616;
+      color: #fff;
+      border: 2px solid #555;
+      border-radius: 0;
+    }
+    .share-url:focus-visible { outline: 3px solid var(--lb-yellow); outline-offset: 2px; }
+    .share-status { margin: 0; min-height: 1.3em; font-size: 15px; font-weight: 700; color: var(--lb-yellow); }
+    @media (min-width: 760px) {
+      .team-grid { grid-template-columns: 1fr minmax(0, 420px); gap: 40px; }
+    }
+
+    /* CTAs — sharp */
+    .cta-primary, .cta-secondary, .cta-dark {
+      display: inline-block;
+      padding: 14px 22px;
+      min-height: 48px;
+      font-family: "Bebas Neue", sans-serif;
+      font-size: 20px;
       letter-spacing: 0.06em;
       text-decoration: none;
-      border-radius: 6px;
-      margin: 6px 6px 0;
-      transition: transform 0.1s ease, opacity 0.1s ease;
+      border-radius: 0;
+      line-height: 1;
     }
-    .cta-primary {
-      background: var(--athletic-safety-yellow, #ffe500);
-      color: #0d0d0d;
+    .cta-primary { background: var(--lb-yellow); color: var(--lb-carbon); border: 2px solid var(--lb-yellow); }
+    .cta-secondary { background: transparent; color: #fff; border: 2px solid #fff; }
+    .cta-dark { background: var(--lb-carbon); color: var(--lb-yellow); border: 2px solid var(--lb-carbon); }
+    .cta-primary:hover, .cta-secondary:hover, .cta-dark:hover { opacity: 0.9; }
+    .cta-primary:focus-visible, .cta-secondary:focus-visible, .cta-dark:focus-visible {
+      outline: 3px solid #fff;
+      outline-offset: 2px;
     }
-    .cta-secondary {
-      background: transparent;
-      color: var(--performance-white, #fafafa);
-      border: 1px solid rgba(255,255,255,0.4);
+    /* Light / yellow sections: black focus ring (white is invisible there). */
+    .help a:focus-visible,
+    .optin a:focus-visible,
+    .optin-form button:focus-visible,
+    .optin-form input:focus-visible {
+      outline: 3px solid var(--lb-carbon);
+      outline-offset: 2px;
     }
-    .reorder .cta-primary:hover, .reorder .cta-secondary:hover { transform: translateY(-1px); }
 
-    /* OPTIN — light */
-    .optin { background: #fafafa; color: #0d0d0d; }
-    .optin .eyebrow { color: #0d0d0d; }
-    .optin-form {
+
+    /* REORDER */
+    .reorder-grid {
       display: grid;
-      gap: 10px;
-      max-width: 420px;
-      margin: 0 auto;
+      grid-template-columns: 110px 1fr;
+      gap: 20px;
+      align-items: center;
     }
+    .bottle { margin: 0; text-align: center; }
+    .bottle img { width: 100%; height: auto; display: block; }
+    .bottle figcaption {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #c4c4c4;
+      line-height: 1.3;
+    }
+    .reorder-copy p { margin: 0 0 16px; font-size: 16px; line-height: 1.5; color: #e5e5e5; }
+    @media (min-width: 760px) {
+      .reorder-grid { grid-template-columns: 180px 1fr; gap: 32px; }
+    }
+
+    /* CAMP ADULT LINKS */
+    .adults-sub { margin: 0 0 16px; color: #e5e5e5; font-size: 16px; }
+    .adult-links { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    /* OPTIN */
+    .optin { background: var(--carbon-fiber-bg); color: var(--lb-carbon); }
+    .optin-sub { margin: 0 0 16px; font-size: 16px; line-height: 1.5; }
+    .optin-form { display: grid; gap: 10px; max-width: 440px; }
     .optin-form input[type="email"] {
       padding: 14px 16px;
       font-size: 16px;
-      border: 1px solid #d4d4d4;
-      border-radius: 6px;
+      border: 2px solid var(--lb-carbon);
+      border-radius: 0;
       background: #fff;
-      color: #0d0d0d;
+      color: var(--lb-carbon);
     }
     .optin-form button {
       padding: 14px 16px;
       font-family: "Bebas Neue", sans-serif;
-      font-size: 18px;
+      font-size: 20px;
       letter-spacing: 0.06em;
-      background: #0d0d0d;
-      color: var(--athletic-safety-yellow, #ffe500);
+      background: var(--lb-carbon);
+      color: var(--lb-yellow);
       border: none;
-      border-radius: 6px;
+      border-radius: 0;
       cursor: pointer;
     }
     .optin-form button:hover { opacity: 0.92; }
-    .optin-status {
-      min-height: 1.2em;
-      font-size: 14px;
-      margin: 4px 0 0;
-      opacity: 0.85;
-    }
+    .optin-status { min-height: 1.2em; font-size: 14px; margin: 4px 0 0; }
 
-    /* HELP — yellow accent */
-    .help {
-      background: var(--athletic-safety-yellow, #ffe500);
-      color: #0d0d0d;
-    }
-    .help h2 { color: #0d0d0d; }
-    .help p { font-size: 16px; max-width: 560px; margin: 0 auto 16px; }
-    .help .cta-secondary {
-      color: #0d0d0d;
-      border-color: rgba(0,0,0,0.5);
-    }
+    /* HELP */
+    .help { background: var(--lb-yellow); color: var(--lb-carbon); }
+    .help p { margin: 0 0 16px; font-size: 16px; }
   </style>
 </BaseLayout>

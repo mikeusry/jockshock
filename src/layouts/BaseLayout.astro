@@ -15,6 +15,17 @@ export interface Props {
   /** Additional JSON-LD schemas to inject (e.g., Product schema on PDP).
    *  Each item should be a complete schema.org object. */
   jsonLd?: Record<string, unknown>[];
+  /** Skip third-party advertising tags (Google Ads, OpenAI Ads, Meta incl.
+   *  noscript, Simpli.fi). Default false. Only the camp and bare (generic)
+   *  contexts of /label set this. The point.dog pixel and attribution
+   *  capture always load. */
+  skipAdScripts?: boolean;
+  /** Omit the footer Field Guide email signup. Default false. Set on every
+   *  /label variant so there's no duplicate or unframed signup there. */
+  hideFooterLeadMagnet?: boolean;
+  /** Hide the announcement bar (instruction pages, so directions sit higher
+   *  on small screens). Default false. */
+  hideAnnouncement?: boolean;
 }
 
 const SITE_URL = "https://www.jockshockspray.com";
@@ -34,6 +45,9 @@ const {
   ogImage = DEFAULT_OG_IMAGE,
   ogType = "website",
   jsonLd: extraJsonLd = [],
+  skipAdScripts = false,
+  hideAnnouncement = false,
+  hideFooterLeadMagnet = false,
 } = Astro.props as Props;
 
 // Canonical URL — strip query string, normalize trailing slash.
@@ -254,8 +268,13 @@ const googleAdsTagId = "AW-961424449";
     <script is:inline src="https://cdn.point.dog/pixel/pd-pixel.min.js?v=2.4.2" async
     ></script>
 
-    <!-- Google tag (gtag.js) — AW-961424449, account 2306196805.
-         Config only. Do not add a conversion snippet here. -->
+    {/* Advertising tags. Skipped only when a page passes skipAdScripts
+        (camp and bare/generic contexts on /label). Every other route keeps
+        the full set below unchanged. */}
+    {!skipAdScripts && (
+    <>
+    {/* Google tag (gtag.js) — AW-961424449, account 2306196805.
+        Config only. Do not add a conversion snippet here. */}
     <script
       is:inline
       async
@@ -270,7 +289,7 @@ const googleAdsTagId = "AW-961424449";
       window.gtag("config", googleAdsTagId);
     </script>
 
-    <!-- OpenAI Ads Pixel (ChatGPT Ads). Server-side CAPI dedups on event_id + type. -->
+    {/* OpenAI Ads Pixel (ChatGPT Ads). Server-side CAPI dedups on event_id + type. */}
     <script is:inline define:vars={{ openaiAdsPixelId }}>
       !(function (w, d, s, u) {
         if (w.oaiq) return;
@@ -294,10 +313,10 @@ const googleAdsTagId = "AW-961424449";
       oaiq("measure", "page_viewed", { type: "contents" });
     </script>
 
-    <!-- Meta Pixel — same ID as Southland checkout CAPI (2459921147627824).
-         PageView only here. Purchase is NOT fired on this origin: checkout is
-         Shopify, and Nexus + the Shopify web pixel already send it with the
-         shared order-<shopify numeric> event_id. -->
+    {/* Meta Pixel — same ID as Southland checkout CAPI (2459921147627824).
+        PageView only here. Purchase is NOT fired on this origin: checkout is
+        Shopify, and Nexus + the Shopify web pixel already send it with the
+        shared order-<shopify numeric> event_id. */}
     <script is:inline>
       !(function (f, b, e, v, n, t, s) {
         if (f.fbq) return;
@@ -343,15 +362,17 @@ const googleAdsTagId = "AW-961424449";
       />
     </noscript>
 
-    <!-- Simpli.fi organization tag — "JockShock" (org 554212, tag id 282486).
-         Site-wide. Site-retargeting audiences are this tag + URL rules.
-         This is the JOCKSHOCK tag (`5e5a79bc…`), not Southland's. Order-status
-         conversion (tx_val/tx_id) still has to be pasted into Shopify checkout. -->
+    {/* Simpli.fi organization tag — "JockShock" (org 554212, tag id 282486).
+        Site-wide. Site-retargeting audiences are this tag + URL rules.
+        This is the JOCKSHOCK tag (`5e5a79bc…`), not Southland's. Order-status
+        conversion (tx_val/tx_id) still has to be pasted into Shopify checkout. */}
     <script
       is:inline
       async
       src="https://tag.simpli.fi/sifitag/5e5a79bc-7946-433c-a47e-ad3ce57872a7"
     ></script>
+    </>
+    )}
 
     <!-- Cross-origin attribution capture: persist gclid/fbclid/oppref/utm/_fbp
          from the landing URL so a Meta/Google/ChatGPT click survives the
@@ -366,12 +387,12 @@ const googleAdsTagId = "AW-961424449";
     </style>
   </head>
   <body>
-    <AnnouncementBar />
+    {!hideAnnouncement && <AnnouncementBar />}
     <CartDrawer client:idle />
     <Header />
     <main>
       <slot />
     </main>
-    <Footer />
+    <Footer hideLeadMagnet={hideFooterLeadMagnet} />
   </body>
 </html>
