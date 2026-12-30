@@ -1,3 +1,4 @@
+import { refreshIdentity } from "./cart-identity";
 import { z } from "zod";
 import { CartResult, ProductResult } from "./schemas";
 import { config } from "./config";
@@ -16,6 +17,7 @@ const makeShopifyRequest = async (
   query: string,
   variables: Record<string, unknown> = {},
   buyerIP: string = "",
+  signal?: AbortSignal,
 ) => {
   const isSSR = import.meta.env.SSR;
   const apiUrl = `https://${config.shopifyShop}/api/${config.apiVersion}/graphql.json`;
@@ -51,7 +53,7 @@ const makeShopifyRequest = async (
     return options;
   }
 
-  const response = await fetch(apiUrl, getOptions());
+  const response = await fetch(apiUrl, { ...getOptions(), signal });
 
   if (!response.ok) {
     const body = await response.text();
@@ -193,3 +195,8 @@ export const getCart = async (id: string) => {
 
   return parsedCart;
 };
+
+export function refreshCheckoutIdentity(id: string) {
+  return refreshIdentity(id, (query, vars, signal) =>
+    makeShopifyRequest(query, vars, "", signal));
+}
