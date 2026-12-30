@@ -20,6 +20,8 @@
  * This module owns step 2's read side + the localStorage write helpers.
  */
 
+import { withIdentity } from "./cart-identity";
+
 const LAST_TOUCH_KEY = "_pd_attribution";
 const FIRST_TOUCH_KEY = "_pd_first_touch";
 
@@ -219,5 +221,5 @@ export function getAttributionAttributes(): Array<{
   const brand = { key: "_pd_brand", value: "jockshock" };
   // Brand must survive the cap — without it a JockShock cart gets Southland
   // recovery email. Keep it first, then fill remaining slots.
-  return [brand, ...out.filter((a) => a.key !== "_pd_brand")].slice(0, 25);
+  return withIdentity([brand, ...out.filter((a) => a.key !== "_pd_brand")].slice(0, 25));
 }

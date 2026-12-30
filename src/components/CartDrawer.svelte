@@ -84,7 +84,10 @@
     };
   }
 
+  import { refreshCheckoutIdentity } from "../utils/shopify";
+  let navigating = false;
   function handleCheckoutClick(e: MouseEvent) {
+    if (navigating) { e.preventDefault(); return; }
     // Fire begin_checkout to both pixel and Customer.io before the navigation
     // happens. keepalive on fetch lets the request finish even after the
     // window unloads.
@@ -108,8 +111,14 @@
       body: JSON.stringify({ event: "started_checkout", properties: props }),
       keepalive: true,
     }).catch(() => {});
-    // Don't preventDefault — the <a href> proceeds to Shopify checkout.
-    void e;
+    if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    const href = (e.currentTarget as HTMLAnchorElement).href;
+    e.preventDefault();
+    navigating = true;
+    void refreshCheckoutIdentity(c.id).finally(() => {
+      navigating = false;
+      window.location.assign(href);
+    });
   }
 
   function removeItem(id: string) {
