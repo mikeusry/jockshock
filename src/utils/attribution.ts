@@ -10,7 +10,7 @@
  * runs blind.
  *
  * THE FIX (mirrors southland-platform's working pattern):
- *   1. On landing, capture gclid/fbclid/oppref/utm_* from the URL into localStorage
+ *   1. On landing, capture gclid/oppref/utm_* from the URL into localStorage
  *      (last-touch overwrite + first-touch set-once). See BaseLayout.astro.
  *   2. When the cart is created, stamp those values as Shopify CART ATTRIBUTES
  *      (`_pd_*`). Cart attributes persist onto the order as note_attributes,
@@ -27,7 +27,6 @@ const FIRST_TOUCH_KEY = "_pd_first_touch";
 
 const PARAMS = [
   "gclid",
-  "fbclid",
   "oppref",
   "wbraid",
   "gbraid",
@@ -48,7 +47,6 @@ function readCookie(name: string): string {
   return m ? decodeURIComponent(m[1]) : "";
 }
 
-let fbpRetryScheduled = false;
 let opprefRetryScheduled = false;
 
 type AttributionData = Record<string, string>;
@@ -56,7 +54,10 @@ type AttributionData = Record<string, string>;
 function readStore(key: string): AttributionData {
   if (typeof localStorage === "undefined") return {};
   try {
-    return JSON.parse(localStorage.getItem(key) || "{}");
+    const stored = JSON.parse(localStorage.getItem(key) || "{}");
+    // Do not carry earlier Facebook identifiers into a new cart.
+    for (const id of ["fbp", "fbc", "fbclid"]) delete stored[id];
+    return stored;
   } catch {
     return {};
   }
@@ -88,11 +89,6 @@ export function captureAttribution(): void {
     found.srsltid = srsltid;
     hasNew = true;
   }
-  if (found.fbclid && !found.utm_source) {
-    found.utm_source = "facebook";
-    found.utm_medium = found.utm_medium || "paid_social";
-    hasNew = true;
-  }
   // OpenAI click id. Prefer the URL param; the oaiq SDK also sets __oppref.
   // Cookie may be missing on first paint (pixel loads async) — retry once.
   if (!found.oppref) {
@@ -119,27 +115,6 @@ export function captureAttribution(): void {
     found.utm_medium = found.utm_medium || "ppc";
     hasNew = true;
   }
-  // Meta's _fbp cookie — minted by fbq in BaseLayout. Highest-signal CAPI match
-  // param after email. Often missing on the first paint (pixel is async), so we
-  // also schedule one retry. Last-touch only; do not add first-touch fbp (cart
-  // attribute cap is 25 and _pd_brand must survive).
-  const fbp = readCookie("_fbp");
-  if (fbp) {
-    found.fbp = fbp;
-    hasNew = true;
-  } else if (!fbpRetryScheduled) {
-    fbpRetryScheduled = true;
-    window.setTimeout(() => {
-      const later = readCookie("_fbp");
-      if (!later) return;
-      const mergedLater = { ...readStore(LAST_TOUCH_KEY), fbp: later };
-      try {
-        localStorage.setItem(LAST_TOUCH_KEY, JSON.stringify(mergedLater));
-      } catch {
-        /* non-fatal */
-      }
-    }, 1500);
-  }
   if (!hasNew) return;
 
   // Last-touch: merge over existing.
@@ -162,13 +137,7 @@ export function captureAttribution(): void {
     try {
       localStorage.setItem(
         FIRST_TOUCH_KEY,
-        JSON.stringify(
-          (() => {
-            const { fbp: _omit, ...rest } = found;
-            void _omit;
-            return { ...rest, _timestamp: String(Date.now()) };
-          })(),
-        ),
+        JSON.stringify({ ...found, _timestamp: String(Date.now()) }),
       );
     } catch {
       /* non-fatal */

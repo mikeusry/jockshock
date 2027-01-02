@@ -7,7 +7,7 @@
   import { meetsShippingThreshold, FREE_SHIPPING_MIN_SUBTOTAL } from "../utils/packs";
   import { onMount } from "svelte";
   import { addCartItem, isCartUpdating } from "../stores/cart";
-  import { nextMetaEventId, trackMeta } from "../utils/meta-pixel";
+  import { nextEventId } from "../utils/event-id";
 
   type Variant = {
     id: string;
@@ -53,17 +53,10 @@
       sub_brand: "jockshock",
       persona: getStoredPersona(),
     };
-    const eventID = nextMetaEventId();
+    const eventID = nextEventId();
     if (typeof window !== "undefined" && (window as any).pdPixel) {
       (window as any).pdPixel.track("add_to_cart", { ...props, event_id: eventID });
     }
-    trackMeta("AddToCart", {
-      content_ids: [selected.sku],
-      content_name: "JockShock",
-      content_type: "product",
-      value: parseFloat(selected.price.amount),
-      currency: selected.price.currencyCode || "USD",
-    }, eventID);
     void fetch("/api/cart-event", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -87,15 +80,8 @@
       sub_brand: "jockshock",
       persona: getStoredPersona(),
     };
-    const eventID = nextMetaEventId();
+    const eventID = nextEventId();
     if ((window as any).pdPixel) (window as any).pdPixel.track("view_product", { ...props, event_id: eventID });
-    trackMeta("ViewContent", {
-      content_ids: [selected.sku],
-      content_name: "JockShock",
-      content_type: "product",
-      value: parseFloat(selected.price.amount),
-      currency: selected.price.currencyCode || "USD",
-    }, eventID);
     void fetch("/api/cart-event", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
