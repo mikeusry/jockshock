@@ -15,8 +15,7 @@ export interface Props {
   /** Additional JSON-LD schemas to inject (e.g., Product schema on PDP).
    *  Each item should be a complete schema.org object. */
   jsonLd?: Record<string, unknown>[];
-  /** Skip third-party advertising tags (Google Ads, OpenAI Ads, Meta incl.
-   *  noscript, Simpli.fi). Default false. Only the camp and bare (generic)
+  /** Skip third-party advertising tags (Google Ads, OpenAI Ads, Simpli.fi). Default false. Only the camp and bare (generic)
    *  contexts of /label set this. The point.dog pixel and attribution
    *  capture always load. */
   skipAdScripts?: boolean;
@@ -313,35 +312,7 @@ const googleAdsTagId = "AW-961424449";
       oaiq("measure", "page_viewed", { type: "contents" });
     </script>
 
-    {/* Meta Pixel — same ID as Southland checkout CAPI (2459921147627824).
-        PageView only here. Purchase is NOT fired on this origin: checkout is
-        Shopify, and Nexus + the Shopify web pixel already send it with the
-        shared order-<shopify numeric> event_id. */}
     <script is:inline>
-      !(function (f, b, e, v, n, t, s) {
-        if (f.fbq) return;
-        n = f.fbq = function () {
-          n.callMethod
-            ? n.callMethod.apply(n, arguments)
-            : n.queue.push(arguments);
-        };
-        if (!f._fbq) f._fbq = n;
-        n.push = n;
-        n.loaded = !0;
-        n.version = "2.0";
-        n.queue = [];
-        t = b.createElement(e);
-        t.async = !0;
-        t.src = v;
-        s = b.getElementsByTagName(e)[0];
-        s.parentNode.insertBefore(t, s);
-      })(
-        window,
-        document,
-        "script",
-        "https://connect.facebook.net/en_US/fbevents.js",
-      );
-      fbq("init", "2459921147627824");
       var pageViewEventId =
         (crypto.randomUUID && crypto.randomUUID()) ||
         "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
@@ -350,17 +321,7 @@ const googleAdsTagId = "AW-961424449";
           return v.toString(16);
         });
       window.__pdPageViewEventId = pageViewEventId;
-      fbq("track", "PageView", {}, { eventID: pageViewEventId });
     </script>
-    <noscript>
-      <img
-        height="1"
-        width="1"
-        style="display:none"
-        src="https://www.facebook.com/tr?id=2459921147627824&ev=PageView&noscript=1"
-        alt=""
-      />
-    </noscript>
 
     {/* Simpli.fi organization tag — "JockShock" (org 554212, tag id 282486).
         Site-wide. Site-retargeting audiences are this tag + URL rules.
@@ -374,8 +335,8 @@ const googleAdsTagId = "AW-961424449";
     </>
     )}
 
-    <!-- Cross-origin attribution capture: persist gclid/fbclid/oppref/utm/_fbp
-         from the landing URL so a Meta/Google/ChatGPT click survives the
+    <!-- Cross-origin attribution capture: persist gclid/oppref/utm
+         from the landing URL so a Google/ChatGPT click survives the
          Shopify checkout jump (utils/attribution.ts). -->
     <script>
       import { captureAttribution } from "../utils/attribution";
